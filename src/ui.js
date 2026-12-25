@@ -237,7 +237,7 @@ const TONE = { target: CALL['ON TARGET!'], near: { ...CALL.GOOD, ms: 900 }, off:
 /* ---------- the interface ---------- */
 
 export function createUI(root, on) {
-  const ui = node(`<div class="ui">${TITLE}${SELECT}${MATCH}${REPLAY}${RESULT}${PAUSE}${REPORT}${DARE}${YOURS}${FORM}${FRIEND}<div class="calls"><div class="call small"></div><div class="call big"></div><div class="band"></div></div>${COACH_BOX}<div class="wipe" aria-hidden="true"><i></i><i></i><i></i></div><div class="cut" aria-hidden="true"></div><p class="sr" aria-live="polite"></p></div>`);
+  const ui = node(`<div class="ui">${TITLE}${SELECT}${MATCH}${REPLAY}${RESULT}${PAUSE}${REPORT}${DARE}${YOURS}${FORM}${FRIEND}<div class="calls"><div class="call small"></div><div class="call big"></div><div class="band"></div><b class="slab named" aria-hidden="true"></b></div>${COACH_BOX}<div class="wipe" aria-hidden="true"><i></i><i></i><i></i></div><div class="cut" aria-hidden="true"></div><p class="sr" aria-live="polite"></p></div>`);
   ui.style.setProperty('--halftone', halftone());
   root.append(ui);
   const $ = (s, el = ui) => el.querySelector(s), $$ = (s, el = ui) => [...el.querySelectorAll(s)];
@@ -606,17 +606,26 @@ export function createUI(root, on) {
   const lanes = { small: $('.call.small'), big: $('.call.big') }, band = $('.band'), cache = new Map();
   function letters(text, look) { const key = text + (look.top || ''); if (!cache.has(key)) cache.set(key, (look.burst ? burst(13, 60) : '') + lettering(text, look)); return cache.get(key); }
   function play(el, frames, ms) { for (const a of el.getAnimations()) a.cancel(); el.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }].map(f => ({ transform: 'none', ...f })) : frames, { duration: ms + 220, fill: 'backwards' }); }
-  function say(text, tone) {
+  function say(text, tone, more = '') {               // more: a smaller line under a ruling
     const look = CALL[text] || CALL[text + '!'] || TONE[tone] || (tone === 'bad' ? { lane: 'big', ms: 800, top: '#d5dcf0', low: '#9aa6cc' } : null);
     const ruling = tone === 'call';
     if (!look) { // anything longer runs across the screen as a band
       band.classList.toggle('low', ruling);
-      band.innerHTML = `<div class="strip" style="--n:${span(text)}"><b class="disp">${text}</b></div>`;
+      band.innerHTML = `<div class="strip" style="--n:${span(text)}"><b class="disp">${text}</b>${more && `<small>${more}</small>`}</div>`;
       return play(band, [{ transform: 'translateX(-104%)' }, { transform: 'translateX(0)', offset: ruling ? .09 : .14, easing: 'linear' }, { transform: 'translateX(1.5%)', offset: ruling ? .9 : .82, easing: 'ease-in' }, { transform: 'translateX(104%)' }], ruling ? 1700 : 1000);
     }
     const el = lanes[look.lane], off = tone === 'near' || tone === 'off' || text === 'On time'; el.innerHTML = letters(off ? t(text).replace(/ /g, '\u2002') : t(text), look); el.classList.toggle('secs', off); if (look.lane === 'big') el.classList.toggle('up', ruling); if (ruling) lanes.small.replaceChildren();      // how early or late you were needs more room between the words, and a larger size
     const wobble = look.shake ? [{ transform: 'rotate(4deg)', offset: .22 }, { transform: 'rotate(-3deg)', offset: .3 }, { transform: 'rotate(2deg)', offset: .38 }] : [];
     play(el, [{ transform: 'scale(2.3) rotate(7deg)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'scale(.9)', opacity: 1, offset: .13 }, { transform: 'scale(1.04)', offset: .19 }, ...wobble, { transform: 'none', opacity: 1, offset: .8, easing: 'ease-in' }, { transform: 'translate(26%, -14%) skewX(-24deg)', opacity: 0 }], look.ms);
+  }
+
+  // The name of the rival's shot: written and measured first, on screen once main.js has found it a place. shut(): what it must not cover, or the whole screen while a big line runs
+  const shotEl = $('.named'), solid = $$('.match :is(.score, .meter, .icon, .flag, .lag, .task, .holdtip, .wallside, .wallback, .base, .keys .btn)'), busy = el => el.getAnimations().some(a => a.playState === 'running');
+  function shot(text) { if (!text) return void shotEl.classList.remove('on'); setText(shotEl, text); shotEl.style.setProperty('--bg', CAST[S.rival].aura); return { w: shotEl.offsetWidth, h: shotEl.offsetHeight }; }
+  function shotAt(x, y) { shotEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; shotEl.classList.add('on'); }
+  function shut() {
+    if (busy(lanes.big) || busy(band) || cut.classList.contains('on') || coachEl.classList.contains('on')) return [[0, 0, innerWidth, innerHeight]];
+    const word = busy(lanes.small) && $('.letters', lanes.small); return [...solid.filter(el => !el.matches('.flag, .lag, .task, .holdtip, .wallside, .wallback') || el.classList.contains('on')), ...(word ? [word] : [])].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
   }
 
   /* special move panel */
@@ -662,5 +671,5 @@ export function createUI(root, on) {
   // Practice shows where you are in place of the score
   function train(text) { setText($('span', flag), text); flag.style.setProperty('--bg', '#fff'); flag.classList.add('on'); }
   relabel();
-  return { show, walls, tip, aim, friend, lag, rematch, online(yes) { ui.classList.toggle('online', yes); }, hud, train, hush, say, cutIn, coach, destroy() { stop.abort(); clearTimeout(cutTimer); ui.remove(); } };
+  return { show, shot, shotAt, shut, walls, tip, aim, friend, lag, rematch, online(yes) { ui.classList.toggle('online', yes); }, hud, train, hush, say, cutIn, coach, destroy() { stop.abort(); clearTimeout(cutTimer); ui.remove(); } };
 }

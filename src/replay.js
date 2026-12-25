@@ -1,7 +1,7 @@
 // Keeps the last seconds of play, so that the shot that won the match can be shown again: slower, and seen from the court.
 // It stores what the drawing needs and never touches the match.
 const KEEP = 330, STEP = 1 / 62, SLOW = 0.42, LONGEST = 4.4, LEAD = 0.4, HOLD = 0.35;      // frames kept; seconds between them; speed; longest replay in seconds; still picture at the start, while the screen wipe clears, and at the end
-const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'visible'], BODY = ['id', 'x', 'z', 'vx', 'vz', 'face', 'state', 'super', 'tell', 'energy'], SWING = ['t', 'kind', 'side', 'x', 'y', 'z', 'reach', 'super', 'deep', 'fine', 'trick', 'air'];
+const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'visible'], BODY = ['id', 'x', 'z', 'vx', 'vz', 'face', 'state', 'super', 'tell', 'energy', 'react'], SWING = ['t', 'kind', 'side', 'x', 'y', 'z', 'reach', 'super', 'deep', 'fine', 'trick', 'air'];
 const copy = (to, from, keys) => { for (const k of keys) to[k] = from[k]; }, mix = (a, b, u) => a + (b - a) * u;
 const frame = () => ({ t: 0, ball: {}, players: [0, 1].map(() => ({ swing: null, own: {} })) });
 

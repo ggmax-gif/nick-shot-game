@@ -3,6 +3,7 @@ import { ROSTER as EVERY, BOSS, CUPS, KITS, RUNGS, ROUNDS, CAST, DAILY, EVEN, PR
 import { starred, starCount, settle } from './dares.js';
 import { LANGS, t } from './lang.js';
 import { STYLE } from './sim.js';
+import { SHOTS, NAMES } from './names.js';
 
 const own = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
 const fit = c => c && EVERY.includes(c.hero) && Number.isInteger(c.tier) && CUPS[c.tier] && Number.isInteger(c.round) && ROUNDS[c.round] && Array.isArray(c.draw) && c.draw.length === 3 && c.draw.every(id => EVERY.includes(id) && id !== c.hero)
@@ -10,7 +11,7 @@ const fit = c => c && EVERY.includes(c.hero) && Number.isInteger(c.tier) && CUPS
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, dayNo = k => Math.round(Date.UTC(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8)) / 864e5), keyOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const bout4 = r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite) && r[1] >= 0 && r[1] <= 1 && r[2] >= 0 && r[3] >= 0 && r[2] + r[3] > 0 && r[2] + r[3] < 100;      // a match in form: [when, how strong the rival was, your points, theirs]
 const latest = list => [...new Map(list.map(r => [r[0], r])).values()].sort((a, b) => a[0] - b[0]).slice(-EVEN.keep);
-const WALLS = ['coachedBoast', 'coachedWall', 'coachedStickBoast', 'coachedStickWall'];      // lessons passed: the boast, and the shot off the back wall. boasts, backs: how often you have played them, up to 9; holds: how often you have held a button to aim
+const WALLS = ['coachedBoast', 'coachedWall', 'coachedStickBoast', 'coachedStickWall'];      // lessons passed: the boast, and the shot off the back wall. boasts, backs: how often you have played them, up to 9; holds: how often you have held a button to aim; got: how many of the rival's shots of each kind you have got back, until their names are no longer shown
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;      // by the clock on the wall, not by UTC
 // A clean save from whatever was stored, including saves from before the cup existed
 export function load(old) {
@@ -26,7 +27,7 @@ export function load(old) {
   const dares = DARES.map(d => d.id).filter(id => Array.isArray(o.dares) && o.dares.includes(id));
   const boss = o.boss === true || Object.values(beaten).some(b => b.includes(BOSS)), hero = EVERY.includes(o.hero) && (o.hero !== BOSS || boss) ? o.hero : 'kai';
   const cup = fit(o.cup), left = Object.fromEntries(Object.values(o.left && typeof o.left === 'object' ? o.left : {}).map(fit).filter(Boolean).map(c => [c.hero + c.tier, c]));      // left: cups set aside for another one
-  return { hero, lang: LANGS.some(l => l.id === o.lang) ? o.lang : null, tune: TUNES.some(x => x.id === o.tune) ? o.tune : TUNES[0].id, control: o.control === 'stick' ? 'stick' : 'swipe', target: +o.target === 11 ? 11 : 5, event: ['cup', 'daily', 'practice'].includes(o.event) ? o.event : 'ladder', muted: o.muted === true, coached: o.coached === true, coachedStick: o.coachedStick === true, coachedHigh: o.coachedHigh === true, coachedStickHigh: o.coachedStickHigh === true, ...Object.fromEntries(WALLS.map(k => [k, o[k] === true])), boasts: Math.max(0, Math.min(9, Math.floor(+o.boasts) || 0)), holds: Math.max(0, Math.min(9, Math.floor(+o.holds) || 0)), backs: Math.max(0, Math.min(9, Math.floor(+o.backs) || 0)), beaten, cups, kit, boss, cup, left, stars, dares, near, modes: { swipe: own(o.modes, 'swipe') === true, stick: own(o.modes, 'stick') === true }, seen: Math.min(dares.length, Math.floor(+o.seen) || 0), racket: dares.includes(o.racket) ? o.racket : '',      // stars: bits by player and rival; dares: done; near: the best try at the others; seen: how many when you last looked; racket: '' is your own
+  return { hero, lang: LANGS.some(l => l.id === o.lang) ? o.lang : null, tune: TUNES.some(x => x.id === o.tune) ? o.tune : TUNES[0].id, control: o.control === 'stick' ? 'stick' : 'swipe', target: +o.target === 11 ? 11 : 5, event: ['cup', 'daily', 'practice'].includes(o.event) ? o.event : 'ladder', muted: o.muted === true, coached: o.coached === true, coachedStick: o.coachedStick === true, coachedHigh: o.coachedHigh === true, coachedStickHigh: o.coachedStickHigh === true, ...Object.fromEntries(WALLS.map(k => [k, o[k] === true])), boasts: Math.max(0, Math.min(9, Math.floor(+o.boasts) || 0)), holds: Math.max(0, Math.min(9, Math.floor(+o.holds) || 0)), backs: Math.max(0, Math.min(9, Math.floor(+o.backs) || 0)), got: Object.fromEntries(SHOTS.map(k => [k, Math.max(0, Math.min(NAMES.enough, Math.floor(+own(o.got, k)) || 0))])), beaten, cups, kit, boss, cup, left, stars, dares, near, modes: { swipe: own(o.modes, 'swipe') === true, stick: own(o.modes, 'stick') === true }, seen: Math.min(dares.length, Math.floor(+o.seen) || 0), racket: dares.includes(o.racket) ? o.racket : '',      // stars: bits by player and rival; dares: done; near: the best try at the others; seen: how many when you last looked; racket: '' is your own
     days: Array.isArray(o.days) ? [...new Set(o.days.filter(k => typeof k === 'string' && DAY.test(k)))].sort().slice(-400) : [],      // daily matches won
     form: Object.fromEntries(['swipe', 'stick'].map(c => [c, latest([own(o.form, c)].flat().filter(bout4))])), evens: Math.max(0, Math.min(1e6, Math.floor(+o.evens) || 0)),      // your last matches, and how many even ones you have finished
     aimed: Object.fromEntries(['swipe', 'stick'].map(c => [c, Math.max(0, Math.min(PRACTICE.balls, Math.floor(+own(o.aimed, c)) || 0))])) };      // most balls on target in one practice
@@ -40,7 +41,7 @@ export function merge(s, disk) {
   }
   s.dares = DARES.map(d => d.id).filter(id => s.dares.includes(id) || disk.dares.includes(id)); for (const id in disk.near) s.near[id] = Math.max(s.near[id] || 0, disk.near[id]); for (const c in s.modes) s.modes[c] ||= disk.modes[c]; s.seen = Math.max(s.seen, disk.seen);
   s.days = [...new Set([...s.days, ...disk.days])].sort(); for (const c in s.aimed) s.aimed[c] = Math.max(s.aimed[c], disk.aimed[c]); for (const c in s.form) s.form[c] = latest([...disk.form[c], ...s.form[c]]);
-  for (const k of ['boss', 'coached', 'coachedStick', 'coachedHigh', 'coachedStickHigh', ...WALLS]) s[k] ||= disk[k]; for (const k of ['boasts', 'backs', 'holds']) s[k] = Math.max(s[k], disk[k]);
+  for (const k of ['boss', 'coached', 'coachedStick', 'coachedHigh', 'coachedStickHigh', ...WALLS]) s[k] ||= disk[k]; for (const k of ['boasts', 'backs', 'holds']) s[k] = Math.max(s[k], disk[k]); for (const k of SHOTS) s.got[k] = Math.max(s.got[k], disk.got[k]);
   settle(s);
 }
 

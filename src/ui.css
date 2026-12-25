@@ -199,6 +199,9 @@
 .band { position: absolute; left: -4%; right: -4%; top: calc(var(--st) + var(--u) * 190); rotate: -5deg; transform: translateX(-110%); }
 .call.big.up { top: calc(var(--st) + var(--u) * 112); height: calc(var(--u) * 118); } .band.low { top: calc(var(--st) + var(--u) * 252); }   /* a let or stroke: the call, and the reason under it */
 .strip { background: var(--ink); border: solid var(--yel); border-width: calc(var(--u) * 5) 0; padding: calc(var(--u) * 9) 0 calc(var(--u) * 11); text-align: center; } .strip b { font-size: min(calc(var(--u) * 52), calc(172cqw / var(--n))); line-height: 1; color: #fff; text-transform: uppercase; white-space: nowrap; }
+.strip small { display: block; margin-top: 4px; font: 700 15px/1.1 var(--text); color: var(--yel); } @container (orientation: portrait) { .band.low:has(small) { translate: 0 calc(var(--u) * -14); } } .band.low .strip:has(small) { padding-bottom: calc(var(--u) * 6); }      /* a close call: on a tall screen the band grows upwards, away from the players; on a wide one the flag for match point is there, so it grows downwards */
+/* the name of the rival's shot, above their head and in their colour, like their name beside the score */
+.calls .named { position: absolute; left: 0; top: 0; --k: 7px; --b: 2px; padding: 3px 11px 4px; font: italic 900 max(15px, calc(var(--u) * 16))/1 var(--disp); color: var(--ink); text-transform: uppercase; white-space: nowrap; opacity: 0; transition: opacity .1s; } .named.on { opacity: 1; }
 
 /* special move: 0.9 s diagonal panel */
 .cut { position: absolute; inset: 0; visibility: hidden; --from: 27%; --to: 66%; --rake: 13%; } .cut.on { visibility: visible; }

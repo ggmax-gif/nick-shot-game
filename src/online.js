@@ -35,7 +35,7 @@ const FINE = {
   h: m => m.h && KINDS.includes(m.h.kind) && ['perfect', 'good', 'ok'].includes(m.h.quality) && num(m.h.gap, 0, 9) && Array.isArray(m.v) && KINDS.includes(m.v[0]) && m.v.slice(1, 4).every(v => num(v, -1e5, 1e5)) && onCourt(m.x, m.z) && num(m.y, 0, 4) && num(m.d, 0, 1e6) && num(m.f, 0, 1e6),
   s: () => true, m: () => true, t: m => num(m.n, 0), d: m => m.w === 0 || m.w === 1,
   p: m => (m.w === 0 || m.w === 1) && ENDS.includes(m.r),
-  c: m => CALLS.includes(m.c) && WHYS.includes(m.y) && ['', 'again', 'turn'].includes(m.o),
+  c: m => CALLS.includes(m.c) && WHYS.includes(m.y) && ['', 'again', 'turn'].includes(m.o) && (m.a === undefined || (Number.isInteger(m.a) && num(m.a, 0, 10))),      // a: how many of ten referees agree
 };
 export const fine = m => !!m && typeof m === 'object' && Object.hasOwn(FINE, m.k) && !!FINE[m.k](m);
 
@@ -125,20 +125,21 @@ export class OnlineMatch extends Match {
     super._award(w, reason); this._tell({ k: 'p', w: 1 - w, r: reason });
   }
   _on_p(m) { if (this.phase !== 'rally' || this._turn !== 1) { this.odd++; return; } super._award(m.w, m.r); }
-  _halt(i, call) {
-    this._silent = true; const done = super._halt(i, call); this._silent = false;
-    if (done) this._tell({ k: 'c', c: call[0], y: call[1], o: call[2] || '' });
+  _halt(i, call, agree) {
+    this._silent = true; const done = super._halt(i, call, agree); this._silent = false;
+    if (done) this._tell({ k: 'c', c: call[0], y: call[1], o: call[2] || '', a: agree });
     return done;
   }
   // An old picture of the other player is no ground for a stroke: a let at most
   _fair(call) { return call?.[0] === 'stroke' && this._k - this._net.k > secs(0.3) ? ['let', call[1]] : call; }
-  _inWay(i, q) { return this._fair(super._inWay(i, q)); }
-  _blocked(i, q) { return this._fair(super._blocked(i, q)); }
-  _show(call, who, why, more = '') { super._show(call, who, why, more); if (call === 'nolet' && !this._silent) this._tell({ k: 'c', c: call, y: why, o: more }); }
+  _agree(call, judge) { return this._k - this._net.k > secs(0.3) ? undefined : super._agree(call, judge); }      // nor can anybody say from it how clear the call was
+  _inWay(i, q, lean) { return this._fair(super._inWay(i, q, lean)); }
+  _blocked(i, q, lean) { return this._fair(super._blocked(i, q, lean)); }
+  _show(call, who, why, more = '', agree) { super._show(call, who, why, more, agree); if (call === 'nolet' && !this._silent) this._tell({ k: 'c', c: call, y: why, o: more, a: agree }); }
   _on_c(m) {
     if (this.phase !== 'rally' || this._turn !== 1) { this.odd++; return; }
     this._silent = true;
-    if (m.c === 'nolet') super._show('nolet', 1, m.y, m.o); else { if (m.c === 'let') this._lets = 0; super._halt(1, [m.c, m.y, m.o]); }      // the count of lets is kept by whoever calls them
+    if (m.c === 'nolet') super._show('nolet', 1, m.y, m.o, m.a); else { if (m.c === 'let') this._lets = 0; super._halt(1, [m.c, m.y, m.o], m.a); }      // the count of lets is kept by whoever calls them
     this._silent = false;
   }
   // Each device watches only its own player. If your own shot comes back into you, that is still for the other one to rule on.

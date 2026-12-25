@@ -358,6 +358,8 @@ export function createFx(scene) {
   const api = {
     aim(area, state) { want = area; how = state; },      // practice: the area to hit, or null; state: wait, good, bad
     reduced: false,
+    // How large the timing ring is at most between `from` and `to` seconds from now: its radius as a share of half the screen height, 0 while it is not there yet
+    ringSize(cue, control, from, to) { const R = s => 1 + (cue.t - (cue.dig ? 0 : RING_AT[control][cue.volley ? 'volley' : 'bounce']) - s) * CLOSING; return R(to) >= 3.3 ? 0 : RING * clamp(R(from), 1.12, 3.3) * 1.2; },
     event(e) { events[e.type]?.(e); },
     update(dt, m, camera) {
       match = m; const cam = camera.cam || camera, now = performance.now() / 1000; // flames and lines keep moving during hit-stop

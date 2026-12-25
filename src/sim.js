@@ -1,5 +1,6 @@
 // The whole match with no DOM, no three and no Math.random. Everything advances in fixed 1/240 s ticks.
 import { COURT as C, BALL_R as R, BOUNCE, WINDOW, CAST, sideOut } from './const.js';
+import { ending, choose } from './react.js';
 
 export const H = 1 / 240, EVERY = 4; const G = 9.8;               // EVERY: ticks between samples of a predicted flight
 const XW = C.HW - R, ZB = C.L - R;                   // ball centre when it touches a side or back wall
@@ -100,11 +101,17 @@ export const CLEAR = { body: 0.3, edge: 0.45, room: 1.5, path: 0.95, legs: 0.9, 
 // When the referee stops play. wall = share of the front wall the other player hides from the ball, swing = metres from the ball
 // at which their body stops the swing, room = or spoils it, bump = distance between the two bodies at which a run is blocked.
 // Anything less is minimal interference and is played on. ahead = ticks before the hit, hold = ticks the racket then stays back,
+// see = seconds until the two react to it, wait = seconds until they walk back after a let,
 // down = the share they may hide while still down from a dive. lets = most lets in a row, after that play goes on, or a steady rhythm could repeat the same one for ever.
-export const CALL = { wall: 0.15, down: 0.4, swing: 0.6, room: 0.85, bump: 0.35, ahead: secs(0.12), hold: secs(0.7), lets: 2 };
-// The ball on its way back from the front wall. body = distance from the middle of a player that is a touch, top = height of a body, low = of one lying down, clear = how near it may pass:
+export const CALL = { wall: 0.15, down: 0.4, swing: 0.6, room: 0.85, bump: 0.35, ahead: secs(0.12), hold: secs(0.7), see: 0.24, wait: 1.1, lets: 2 };
+// How clear a call was: ten referees judge the same moment by the same rules, each with the limits in CALL moved by up to `spread`, evenly spaced. Five of them settle for a let
+// a little sooner than the game does and five a little later, so at least five always come to the call that was made. The call never depends on them.
+// Above 0.17 even a let half way between "no room" and "room enough" would divide them. close: up to so many who agree, the screen says it was a close call.
+export const PANEL = { spread: 0.12, close: 8 };
+const TEN = Array.from({ length: 10 }, (_, k) => PANEL.spread * (k - 4.5) / 4.5);
+// The ball on its way back from the front wall. body = distance from the middle of a player that is a touch, both = distance between the two players at which it is a let, top = height of a body, low = of one lying down, clear = how near it may pass:
 // a player who sees it coming that close within `see` seconds gives way by up to `step` m/s; a weak rival only `slack` of that.
-export const TOUCH = { body: 0.2, top: 1.6, low: 1, clear: 0.36, see: 0.3, step: 3.5, slack: 0 };
+export const TOUCH = { body: 0.2, both: 0.95, top: 1.6, low: 1, clear: 0.36, see: 0.3, step: 3.5, slack: 0 };
 // The target on the wall in swipe mode: half its width and height in metres for each timing, so that nearly every
 // shot that is not a fault lands inside. It always lies on the part of the wall that counts: above the tin, between the side walls.
 export const AREA = { perfect: { w: 0.6 }, good: { w: 0.65 }, ok: { w: 0.8 }, high: 0.42, low: 0.25 };      // a short shot gets a low strip, a deep one a taller box
@@ -325,13 +332,14 @@ export class Match {
     this.rng = makeRng(seed);
     this.events = []; this.time = 0; this.phase = 'intro'; this.server = practice ? 1 : 0; this.score = [0, 0]; this.rally = 0; this.box = 1;
     this.ball = { x: 0, y: 1, z: 6, vx: 0, vy: 0, vz: 0, visible: true };
-    this.players = [you, rival].map(id => ({ id, x: 0, z: 0, vx: 0, vz: 0, face: 0, state: 'ready', swing: null, super: 0, tell: 0, energy: 1 }));
+    this.players = [you, rival].map(id => ({ id, x: 0, z: 0, vx: 0, vz: 0, face: 0, state: 'ready', swing: null, super: 0, tell: 0, energy: 1, react: '' }));
     this.players[1].tell = clamp(1.25 - 0.9 * this.skill, 0.4, 1);             // how plainly its wind-up shows the shot: better rivals give less away
     this._fancy = makeRng(seed ^ 0x51ed27); this._mood = 1;                    // its own dice, so the drawing never changes a match
     this.cue = null;
     this._cue = { t: 0, total: 0, x: 0, y: 0, z: 0, queued: false, volley: false, perfect: WINDOW.perfect };
     this._b = newBall(); this._e = { x: 0, y: 1.3, z: 0 };                    // the simulated ball; the serve contact point
     this._fed = this._nicks = 0;                                              // practice: balls the partner has sent you, serves too, and how many of them die in the nick
+    this._feel = ['', '']; this._felt = [['', ''], ['', '']]; this._low = [1, 1];      // how each player takes the end of this rally, and the last two times; the least stamina each had in it
     this._acc = 0; this._k = 0; this._since = 0;                              // time not yet simulated; tick count; ticks in this phase
     this._flown = 0; this._rate = 1; this._part = 0;                          // the ball's own clock: ticks flown since the last hit, its speed, the share of a tick left over
     this._turn = -1; this._hitK = 0; this._frontT = 0; this._wallK = 0;       // who plays next; tick of the last hit; its seconds to the front wall; tick it got there
@@ -339,7 +347,7 @@ export class Match {
     this._path = { n: 0, x: new Float64Array(600), y: new Float64Array(600), z: new Float64Array(600), up: new Uint8Array(600), b: new Uint8Array(600) };
     this._way = { n: 0, x: new Float64Array(600), y: new Float64Array(600), z: new Float64Array(600), up: new Uint8Array(600), b: new Uint8Array(600) }; this._plan = null;
     this._stick = { x: 0, y: 0 }; this._press = { kind: '', at: NONE, from: NONE, high: false, low: false, side: 0, aimed: false, lean: null }; this._was = { x: 0, y: 0, at: NONE }; this._hold = null; this._used = this._fwd = this._toBall = this._bwd = this._toBack = false; this._upAt = this._downAt = NONE; this._lean = 0; this._early = { dx: 0, dy: 0, at: NONE }; this._drag = this._sent = this.goal = null;
-    this._live = { super: false, told: false, warned: false, down: 0, soft: 0, weak: false, up: false, last: '', used: '', row: 0, nick: false, high: false, missed: false, by: 0, press: 1, see: 0, bumped: false, touched: false };     // the shot now in the air
+    this._live = { super: false, told: false, warned: false, down: 0, soft: 0, weak: false, up: false, last: '', used: '', row: 0, nick: false, high: false, missed: false, by: 0, press: 1, see: 0, bumped: false, agree: 0, touched: false };     // the shot now in the air
     this.calls = !practice; this.call = null; this.give = 0; this.wide = control === 'stick' ? STICK.window : 1; this.step1 = STICK.step; this.weary = 0; this.calm = 1; this._lets = 0; this._spent = [false, false];                                      // is there a referee; the let or stroke being shown; online: share of the wall they may hide on top, because they saw you late. step1: share of the first steps the game runs in stick mode; weary: chance that you hit out or into the tin when quite spent, unless you time it perfectly; calm: how much wider perfect is for that
     const k = this._skill = Math.min(1, this.skill * (practice ? 1 : STYLE[rival]?.edge || 1) / 0.775) ** 2.05;           // strength: gentle at low skill, level with you from 0.775
     const x = this._extra = clamp(extra, 0, 1);                                // on top of full strength, for even matches with somebody who beats the boss: faster, steadier and better timed
@@ -475,7 +483,7 @@ export class Match {
     s.x = this.box * 2.3; s.z = 6.25; r.x = -this.box * 1.55; r.z = 7.5;
   }
   _toServe() {
-    this._phase('serve'); this.call = null; this._spent = [false, false]; this._wantServe = false; this._serveAt = 0; this.rally = 0; this._live.soft = 0; this._live.last = '';
+    this._phase('serve'); this.call = null; this._low = [1, 1]; this._spent = [false, false]; this._wantServe = false; this._serveAt = 0; this.rally = 0; this._live.soft = 0; this._live.last = '';
     this._spots();
     if (this.matchPoint >= 0) this.events.push({ type: 'matchPoint', who: this.matchPoint });
   }
@@ -535,7 +543,7 @@ export class Match {
     // 'miss' = the loser could have reached it but never swung, or swung too late
     else if (call === 'double') {
       const q = this._c[1 - by].plan; if (q && q.reachable && this._k > q.at) this._live.missed = true;     // the ring closed and nobody swung: a miss, not a winner
-      if (this._live.bumped) this._show('nolet', 1 - by, 'reach');
+      if (this._live.bumped) this._show('nolet', 1 - by, 'reach', '', this._live.agree || undefined);
       this._award(by, b.nick ? 'nick' : this._live.super ? 'super' : this._live.missed ? 'miss' : 'winner');
     }
     else if (f & F.front && b.walls === 1) { this._wallK = this._k; this._aim(1 - by); }
@@ -546,11 +554,19 @@ export class Match {
       this._won = w; this.box = -this.box; this.server = 1; this._turn = -1; this._phase('point'); this._stop(); return;
     }
     this.score[w]++; this._lets = 0;
-    this.events.push({ type: 'point', winner: w, reason, rally: this.rally, last: this._winner() >= 0, held: this._holding });
+    this.events.push({ type: 'point', winner: w, reason, rally: this.rally, last: this._winner() >= 0, held: this._holding }); this._react(w, reason);
     this.box = w === this.server ? -this.box : 1;
     this.players.forEach(p => { p.energy += (1 - p.energy) * STAMINA.rest; });
     this.server = w; this._turn = -1; this._phase('point');
     this._stop();
+  }
+  // How both take it (react.js). After the last point they win and lose as ever, and so they do in practice and during the lessons
+  _react(w, reason) {
+    const on = this.calls && this._winner() < 0, refused = this.call?.call === 'nolet';      // whoever is refused a let asks the referee, as after a stroke against them
+    this._feel = this.players.map((p, i) => {
+      if (!on) return '';
+      const end = r => ending(i === w, refused && i !== w ? 'stroke' : reason, r, this._low[i]), take = choose(end(this.rally), this._felt[i], this.score[i], this.score[1 - i], this.rally, end(0)); this._felt[i] = [take, this._felt[i][0]]; return take;
+    });
   }
   _stop() {
     this._press.at = this._early.at = NONE; this._hold = null;
@@ -560,17 +576,19 @@ export class Match {
 
   // ----- lets and strokes -----
   // The referee decides from where the other player stands, never from where you aim, so aiming at a body gains nothing.
-  // Just before you hit: null, or the call and why.
-  _inWay(i, q) {
-    const c = this._c[i], o = this._c[1 - i], s = this.players[i].swing || q, t = Math.max(0, c.swingAt - this._k) * H, ox = o.x + o.vx * t, oz = o.z + o.vz * t, near = Math.hypot(ox - s.x, oz - s.z);
+  // Just before you hit: null, or the call and why. lean: 0 for the game itself; a referee of PANEL who gives a let sooner (+) or later (-) in place of a stroke or of playing on.
+  _inWay(i, q, lean = 0) {
+    const c = this._c[i], o = this._c[1 - i], s = this.players[i].swing || q, t = Math.max(0, c.swingAt - this._k) * H, ox = o.x + o.vx * t, oz = o.z + o.vz * t, near = Math.hypot(ox - s.x, oz - s.z), more = 1 + lean, less = 1 - lean;
     const fl = near / SHOTS.drive.v;                 // they keep moving while the ball flies to them
     const wall = q.cmd && q.cmd.wall ? 0 : hides(s.x, s.z, ox + o.vx * fl, oz + o.vz * fl);
-    if (this._k < this._live.down) return wall > CALL.down || near < CALL.swing ? ['let', wall > CALL.down ? 'wall' : 'swing'] : null;      // nobody loses the point for lying where they saved the ball: play goes round them, or the rally is replayed
-    if (c.round && !c.tried && near < CALL.swing) return ['stroke', 'swing'];      // no room to swing is a stroke, turned or not (8.13.1)
-    if (wall > CALL.wall + this.give) return c.tried ? ['let', 'wall', 'again'] : c.round ? ['let', 'wall', 'turn'] : ['stroke', 'wall'];      // a second try, or after turning: never more than a let (8.11.1)
-    if (near < CALL.swing) return c.tried ? ['let', 'swing', 'again'] : ['stroke', 'swing'];
-    return near < CALL.room ? ['let', 'swing'] : null;
+    if (this._k < this._live.down) return wall > CALL.down * less || near < CALL.swing * more ? ['let', wall > CALL.down * less ? 'wall' : 'swing'] : null;      // nobody loses the point for lying where they saved the ball: play goes round them, or the rally is replayed
+    if (c.round && !c.tried && near < CALL.swing * less) return ['stroke', 'swing'];      // no room to swing is a stroke, turned or not (8.13.1)
+    if (wall > (CALL.wall + this.give) * (c.tried || c.round ? less : more)) return c.tried ? ['let', 'wall', 'again'] : c.round ? ['let', 'wall', 'turn'] : ['stroke', 'wall'];      // a second try, or after turning: never more than a let (8.11.1)
+    if (near < CALL.swing * less) return c.tried ? ['let', 'swing', 'again'] : ['stroke', 'swing'];
+    return near < CALL.room * more ? ['let', 'swing'] : null;
   }
+  // How many of the ten come to this call? judge(lean): the call of one of them
+  _agree(call, judge) { return TEN.filter(lean => judge(lean) === call).length; }
   // Has the ball passed behind the striker from one side to the other? Then they have turned with it.
   _turns() {
     const c = this._c[1 - this._live.by], b = this._b, side = b.z > c.z ? sgn(b.x - c.x) : 0;
@@ -589,31 +607,36 @@ export class Match {
     const b = this._b, c = this._c[i], L = this._live, s = 1 - L.by, o = this._c[1 - i];
     if (!this.calls || (this.control === 'stick' && !this._used) || (i === 0 && i === s && (this.control === 'swipe' || (c.plan && c.plan.cmd)))) return false;      // in swipe mode the game runs you to the ball, and in stick mode it does once you have pressed, so that is not your fault: play on
     const again = i !== s && this._c[s].tried, q = this._c[s].plan;
-    const foul = i !== s && !again && q && q.reachable && this._inWay(s, q);      // the shooter stands in the striker's way as well: no let, the point
-    if (foul && foul[0] === 'stroke') this._award(s, 'body');
-    else if (again ? q && q.reachable : Math.hypot(o.x - c.x, o.z - c.z) < 0.95) { if (!this._halt(s, ['let', i === s ? 'ran' : 'body', again ? 'again' : ''])) return false; }
+    const apart = Math.hypot(o.x - c.x, o.z - c.z), foul = lean => i !== s && !again && q && q.reachable && this._inWay(s, q, lean)?.[0] === 'stroke';      // the shooter stands in the striker's way as well: no let, the point
+    if (foul()) this._award(s, 'body');
+    else if (again ? q && q.reachable : apart < TOUCH.both) { if (!this._halt(s, ['let', i === s ? 'ran' : 'body', again ? 'again' : ''], this._agree('let', lean => (again ? this._could(q, lean) : apart < TOUCH.both * (1 + lean) && !foul(lean)) && 'let'))) return false; }
     else this._award(again ? i : 1 - i, again ? 'miss' : 'body');
     this._drop(i);
     return true;
   }
   _drop(i) { const b = this._b; this.events.push({ type: 'body', who: i, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz) }); b.vx *= -0.12; b.vz *= -0.12; b.vy = 0.8; }      // the ball falls off the body
   // On your way to the ball: their body squarely in your path. A let if they were trying to clear, a stroke if they just stood there.
-  _blocked(i, q) {
+  _blocked(i, q, lean = 0) {
     const c = this._c[i], o = this._c[1 - i], dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), gx = q.sx - c.x, gz = q.sz - c.z, g = Math.hypot(gx, gz);
-    if (d > CALL.bump || g < 0.4 || dx * gx + dz * gz < 0.5 * d * g || c.vx * gx + c.vz * gz < g) return null;
-    return [(this._k - this._hitK) * H < 0.5 || Math.hypot(o.vx, o.vz) > 1 ? 'let' : 'stroke', 'path'];
+    const clears = (this._k - this._hitK) * H < 0.5 * (1 + lean) || Math.hypot(o.vx, o.vz) > 1 - lean, less = clears ? 1 - lean : 1 + lean;
+    if (d > CALL.bump || g < 0.4 || dx * gx + dz * gz < 0.5 * less * d * g || c.vx * gx + c.vz * gz < g * less) return null;      // the bump is the same for all ten: play stops at the first touch, so it is always at its limit
+    return [clears ? 'let' : 'stroke', 'path'];
   }
-  _show(call, who, why, more = '') {
+  // Would a referee who leans that way say that this ball could have been reached?
+  _could(q, lean) { return q.gap <= (q.reachable ? Math.max(q.gap, q.limit) : q.limit) * (1 + lean); }
+  // How many of the ten say the same of a player who was blocked on the way to the ball: a let or a stroke, or no let because the ball was gone
+  _sure(i, q, call) { return this._agree(call, lean => { const b = this._blocked(i, q, lean); return b && this._could(q, call === 'stroke' ? -lean : lean) ? b[0] : 'nolet'; }); }
+  _show(call, who, why, more = '', agree) {
     const s = this.players[who].swing, b = this._b, o = this._c[1 - who];
-    this.call = { call, who, why, more, x: s ? s.x : b.x, z: s ? s.z : b.z, ox: o.x, oz: o.z };
+    this.call = { call, who, why, more, agree, x: s ? s.x : b.x, z: s ? s.z : b.z, ox: o.x, oz: o.z };
     this.events.push({ type: 'call', ...this.call });
   }
-  _halt(i, [call, why, more]) {
+  _halt(i, [call, why, more], agree) {
     const p = this.players[i], s = p.swing, c = this._c[i], at = c.swingAt;
     if (call === 'let' && ++this._lets > CALL.lets) return false;
-    this._show(call, i, why, more);
+    this._show(call, i, why, more, agree);
     if (call === 'stroke') this._award(i, 'stroke'); else {                                            // a let: no point, same server, same box, and a special shot spent in the rally comes back
-      this._phase('let'); this._turn = -1; this._stop();
+      this._phase('let'); this._turn = -1; this._stop(); this._react(i, 'let');
       this.players.forEach((a, n) => { if (this._spent[n]) a.super = 1; });
     }
     if (s && (why === 'wall' || why === 'swing')) { p.swing = s; c.swingAt = at; c.hold = true; }      // the swing is held back
@@ -885,10 +908,10 @@ export class Match {
     const c = this._c[i], q = c.plan;
     if (!q || !this._b.walls) return;
     const late = this._k - q.at, manual = i === 0 && this.control === 'stick', calls = this.calls && (this.control === 'swipe' || this._used), block = calls && this._blocked(i, q);      // no calls until the stick is used: the game placed you, not your thumb
-    if (block && q.reachable && this._halt(i, block)) return;
-    if (block) this._live.bumped = true;             // in the way, but of a ball that was gone: no let
+    if (block && q.reachable && this._halt(i, block, this._sure(i, q, block[0]))) return;
+    if (block) { const L = this._live; L.agree = q.reachable ? 0 : Math.min(L.bumped ? L.agree : 10, this._sure(i, q, 'nolet')); L.bumped = true; }      // in the way, but of a ball that was gone: no let. agree: when it was closest to a let; 0 = no matter of limits, the lets were used up
     if (calls && q.cmd && !q.cmd.whiff && q.reachable && !q.seen && this._k >= c.swingAt - CALL.ahead) {
-      q.seen = true; const call = this._inWay(i, q); if (call && this._halt(i, call)) return;
+      q.seen = true; const call = this._inWay(i, q); if (call && this._halt(i, call, this._agree(call[0], lean => this._inWay(i, q, lean)?.[0]))) return;
     }
     if (!q.reachable) {
       if (late < 0) return;
@@ -1030,7 +1053,7 @@ export class Match {
     if (mine && manual) { this._holdTick(); this._pressTick(); if (!c.plan && !c.tried && this._b.walls && k % 24 === 0) this._aim(0); }
     if (mine) this._contactTick(i);
     if (k < c.busyUntil && c.pose !== 'swing') this._brake(c, 5);
-    else if (this._cheering(t) || (ph === 'let' && t < 1.1)) this._brake(c, 7);
+    else if (this._cheering(t) || (ph === 'let' && t < CALL.wait)) this._brake(c, 7);
     else if (ph !== 'rally') this._goto(c, c.spot.x, c.spot.z, c.max * 0.85);
     else {
       const slow = k < c.busyUntil ? 0.45 : 1, q = mine && k >= c.reactAt ? c.plan : null;
@@ -1160,7 +1183,11 @@ export class Match {
       const r = this._reach(i, q.gap, q.y); c.pose = r === 'dive' && c.pose === 'splits' && k <= c.poseUntil ? 'splits' : r;      // no change of mind on the way down
       c.poseUntil = Math.max(k, c.swingAt) + 2;
     }
-    p.state = this._cheering(t) ? ((this.practice && ph === 'point' ? this._won : this.server) === i ? 'win' : 'lose')
+    if (ph === 'rally' && p.energy < this._low[i]) this._low[i] = p.energy;
+    // On a call the racket is drawn back first and play stands still, so that you see why. Only then does anybody react
+    const take = (ph === 'point' && this._cheering(t)) || (ph === 'let' && t < CALL.wait) ? this._feel[i] : '', wait = take && this.call && this.call.call !== 'nolet' && t < CALL.see;
+    p.react = wait ? '' : take;
+    p.state = this._cheering(t) && !wait ? ((this.practice && ph === 'point' ? this._won : this.server) === i ? 'win' : 'lose')
       : ph === 'serve' && this.server === i && (this._serveAt || v < 0.4) ? 'serve'
       : k < c.poseUntil ? c.pose : k < c.busyUntil && c.pose !== 'swing' ? 'recover' : v > 0.7 ? 'run' : 'ready';
     // Look at the ball, turn into a run, turn side-on to hit.

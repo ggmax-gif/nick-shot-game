@@ -799,6 +799,43 @@ const MENU = {
     lose: { ...slump, p: [0, -0.02, 0], hips: [24, 2, 0], chest: [10, 6, 0], head: [38, 12, 0], lh: [0.3, -0.42, -0.4], le: [-0.9, -0.4, 0.2], wrist: [30, 0, 120], rh: [0.2, -0.94, -0.06], face: ['shut', 'sad'] },
   },
 };
+// Reactions between points: which one comes up is decided in react.js. One pose for all seven, and WAY for what each of them makes of it.
+// Seen from behind, a hand in front of the chest does not show. So arms are held clear of the body, or the whole body turns: swivel = the way it then faces, in degrees from the front wall; the referee sits behind the back wall.
+// nod = depth of the nods, tap = the free hand taps the strings, pump = a fist, shrug = the forearms go up once, rub = the hand goes over the hair, wide = turned so far when the wall is on the racket side, pant = heavy breathing, knees = both hands on the knees, or 2 = only one
+const down = { rh: [0.2, -0.93, -0.06], rd: [0.32, -0.82, -0.46], rn: [1, 0, 0.3] };      // the racket hangs beside the leg
+const REACT = {
+  head: { ...down, p: [0, -0.03, 0.01], hips: [0, 6, 0], chest: [0, 8, 5], head: [6, 20, 8], lh: [0.12, 0.62, 0], le: [-1, 0.15, 0.2], wrist: [70, 0, 30], face: ['shut', 'sad'], rub: 1 },
+  strings: { p: [0, -0.03, 0], hips: [6, 4, 0], chest: [8, 6, 0], head: [34, 14, 10], rh: [0.46, -0.28, -0.42], rd: [0.1, 0.98, -0.12], rn: [0.6, 0, 0.8], re: [0.9, -0.6, 0.3], ...onHip, face: ['open', 'sad'], twirl: 1 },
+  clap: { p: [0, -0.02, 0], hips: [0, 2, 0], chest: [0, 4, 0], head: [-14, 2, 0], rh: [0.02, -0.34, -0.62], rd: [-0.12, 0.93, -0.3], rn: [0.2, 0.1, 1], re: [0.9, -0.6, 0.3], lh: [0.24, 0.1, -0.62], le: [-0.9, -0.5, 0.2], wrist: [-6, 0, 10], face: ['open', 'neutral'], swivel: 62, tap: 1, nod: 0.12 },
+  salute: { p: [0, -0.02, 0], hips: [6, 4, 0], chest: [8, 6, 0], head: [0, 8, 0], rh: [0.72, -0.4, -0.36], rd: [0.62, 0.4, -0.66], rn: [0, 1, 0.4], re: [0.8, -0.6, 0.3], lh: [-0.14, -0.94, 0.02], face: ['open', 'neutral'], nod: 0.34, wide: 50 },
+  fist: { ...down, p: [0, -0.05, 0], hips: [-6, 6, 0], chest: [-6, 6, -4], head: [0, 6, 0], lh: [-0.44, -0.06, -0.3], le: [-0.8, -0.8, 0.3], wrist: [10, 0, 118], face: ['fierce', 'grin'], pump: 0.7 },
+  nod: { ...down, p: [0.02, -0.015, 0], hips: [0, 0, 4], chest: [0, 0, -5], head: [0, 2, 0], ...onHip, face: ['open', 'grin'], nod: 0.3 },
+  shrug: { p: [0, -0.02, 0], hips: [0, 2, 0], chest: [0, 0, 0], head: [0, 2, 14], rh: [0.62, -0.36, -0.3], rd: [0.86, 0.42, -0.24], rn: [0, 0.6, -1], re: [0.3, -1, 0.5], lh: [-0.62, -0.36, -0.3], le: [-0.3, -1, 0.5], wrist: [-50, 110, 8], face: ['half', 'neutral'], shrug: 1, wide: 40 },
+  hand: { ...down, p: [0, -0.01, 0], hips: [4, 0, -3], chest: [6, -4, 0], head: [30, -6, 0], lh: [-0.48, 0.8, -0.02], le: [-0.9, -0.3, 0.2], wrist: [-10, 60, 4], face: ['open', 'neutral'], swivel: 40 },
+  ask: { p: [0, -0.03, 0.02], hips: [0, 6, 0], chest: [0, 4, 0], head: [24, -8, 0], rh: [0.8, -0.3, -0.34], rd: [0.84, 0.3, -0.44], rn: [0, 0.7, -0.7], re: [0.4, -0.9, 0.3], lh: [-0.8, -0.3, -0.34], le: [-0.4, -0.9, 0.3], wrist: [-40, 110, 6], face: ['fierce', 'shout'], swivel: 150, shrug: 0.6 },
+  knees: { p: [0, -0.15, 0.1], hips: [0, 44, 0], chest: [0, 12, 0], head: [0, 34, 0], rh: [0.3, -0.8, -0.4], rd: [0.36, -0.6, -0.72], rn: [1, 0, 0.3], re: [0.9, 0.1, 0.4], lh: [-0.3, -0.8, -0.4], le: [-0.9, 0.1, 0.4], wrist: [-60, 0, 50], fr: [0.2, 0, -0.02, 22], fl: [-0.2, 0, -0.02, -22], face: ['shut', 'sad'], swivel: 45, pant: 1, knees: 1 },
+};
+// Added to every reaction: p, hips, chest, head as in a pose, fr and fl = how this player stands, much = size of the movements, quick = their speed. By name: what differs in that one
+const WAY = {
+  kai: { chest: [0, 3, 0], much: 1.25, quick: 1.2, fr: [0.15, 0, 0.02, 24], fl: [-0.15, 0, -0.03, -20],
+    fist: { lh: [-0.42, 0.08, -0.4], pump: 1 }, head: { p: [0, -0.06, 0.02], hips: [0, 12, 0], head: [0, 30, 8] }, ask: { hips: [0, 14, 0], p: [0, -0.06, 0.03] } },
+  mei: { head: [0, 0, -6], much: 1.1, quick: 1.35, fr: [0.08, 0, 0, 8], fl: [-0.12, 0, 0.05, -24, -34],
+    fist: { lh: [-0.5, 0.12, -0.24], jump: 0.05 }, shrug: { head: [0, 2, -20] }, knees: { hips: [0, 38, 0], head: [0, 8, -8] } },
+  bruno: { p: [0, -0.05, 0], chest: [0, 6, 0], much: 1.1, quick: 0.75, fr: [0.21, 0, 0, 28], fl: [-0.21, 0, 0, -28],
+    fist: { lh: [-0.66, 0.16, -0.1], le: [-0.6, -0.9, 0.1], squeeze: 1.2, pump: 0 }, ask: { rh: [0.86, -0.18, -0.2], lh: [-0.86, -0.18, -0.2] } },
+  sora: { chest: [0, -4, 0], much: 0.5, quick: 0.8, fr: [0.09, 0, 0, 14], fl: [-0.11, 0, -0.04, -10],
+    head: { lh: [0.3, 0.42, 0.16], head: [0, 12, 5], face: ['shut', 'neutral'] }, fist: { lh: [-0.48, -0.2, -0.26], face: ['open', 'grin'] }, shrug: { ...down, head: [0, 0, 8] }, ask: { ...down, lh: [-0.78, -0.26, -0.3], face: ['half', 'neutral'], swivel: 130 } },
+  tariq: { p: [-0.03, 0, 0], hips: [0, 0, -6], chest: [0, -6, 9], head: [0, 0, 5], much: 1.3, quick: 0.9, fr: [0.16, 0, -0.07, 38], fl: [-0.08, 0, 0.04, -14],
+    salute: { hips: [10, 22, 0], chest: [8, 14, 0], rh: [0.9, -0.2, -0.1], lh: [-0.1, -0.5, -0.55], wrist: [20, 0, 20] }, ask: { rh: [0.86, 0.1, -0.2], lh: [-0.86, 0.1, -0.2], chest: [0, -12, 0] }, clap: { rh: [0.06, -0.1, -0.7], lh: [0.24, 0.34, -0.62] }, strings: { rh: [0.6, -0.16, -0.4] } },
+  mira: { much: 0.6, quick: 1.1, fr: [0.08, 0, 0, 12], fl: [-0.08, 0, 0, -12],
+    fist: { lh: [-0.44, -0.12, -0.28], face: ['happy', 'grin'] }, hand: { lh: [-0.56, 0.5, -0.2] }, shrug: { rh: [0.5, -0.5, -0.34], lh: [-0.5, -0.5, -0.34] }, ask: { rh: [0.66, -0.46, -0.34], lh: [-0.66, -0.46, -0.34], face: ['sad', 'neutral'], swivel: 140 }, knees: { hips: [0, 50, 0], head: [0, 44, 0], fr: [0.15, 0, 0, 14], fl: [-0.15, 0, 0, -14] } },
+  reina: { p: [0.02, 0, 0], hips: [0, -2, 6], chest: [0, -6, -8], head: [0, -12, 4], much: 0.7, quick: 0.8, fr: [0.06, 0, -0.08, 8], fl: [-0.12, 0, 0.04, -28],
+    head: { lh: [0.2, 0.5, -0.24], head: [16, 4, 8] }, fist: { lh: [-0.44, -0.16, -0.3], face: ['shut', 'grin'], pump: 0.4 }, clap: { rh: [0.06, -0.44, -0.6], lh: [0.24, 0, -0.62], face: ['half', 'neutral'] }, shrug: { ...down, lh: [-0.62, -0.26, -0.3], face: ['shut', 'neutral'] }, knees: { hips: [0, 30, 0], ...onHip, knees: 2 } },
+};
+function reaction(id, name) {
+  const w = WAY[id], own = w[name] || {}, o = { ...REACT[name], ...own }, sum = k => [0, 1, 2].map(i => (o[k]?.[i] || 0) + (own[k] ? 0 : w[k]?.[i] || 0));
+  return { ...o, p: sum('p'), hips: sum('hips'), chest: sum('chest'), head: sum('head'), fr: o.fr || w.fr, fl: o.fl || w.fl, much: w.much, quick: w.quick };
+}
 const CUTIN = { p: [0, -0.1, 0.04], hips: [46, 12, 0], chest: [20, 8, 4], head: [6, 8, -9], rh: [0.6, 0.26, 0.3], rd: [0.1, 0.92, -0.36], rn: [-0.35, 0.3, -0.9], re: [0.5, -0.5, 0.8], lh: [0.2, -0.34, -0.8], le: [-0.6, -0.8, 0], wrist: [-10, 40, 40], fr: [0.2, 0, 0.18, 60], fl: [-0.16, 0, -0.2, 0], face: ['fierce', 'shout'] };
 const CUTIN_MOUTH = { mei: 'grin', sora: 'focused', reina: 'neutral', tariq: 'grin', mira: 'focused' };
 
@@ -859,12 +896,51 @@ const _a = v3(), _b = v3(), _c = v3(), _d = v3(), _x = v3(), _y = v3(), _z = v3(
 const turn = (q, yaw, pitch, roll) => q.setFromEuler(_eu.set(-pitch, -yaw, -roll, 'YXZ'));
 const basis = (q, y, z) => { _x.crossVectors(y, z).normalize(); _z.crossVectors(_x, y); return q.setFromRotationMatrix(_m.makeBasis(_x, y, _z)); };
 
+const EDGE = [[0.1, 0], [0.18, 0], [0.26, 0], ...[0.31, 0.38, 0.45, 0.52].flatMap(y => [-1, 0, 1].map(x => [y, x * (y === 0.38 || y === 0.45 ? RW : RW * 0.75)])), [RL + RH_, 0]];      // points along the shaft and round the head of the racket: metres from the hand, and sideways
 class Poser {
   constructor(rig, d) {
     this.rig = rig; this.d = d; this.look = { yaw: 0, pitch: 0 };
     this.arm = d.upper + d.fore; this.leg = d.thigh + d.shin;
+    this.at = v3(); this.way = v3(); this.palm = v3(); this.wide = v3(); this.girth = Array.from({ length: 11 }, (_, i) => d.torso(i / 10)); this.was = [0, 1, 2, 3].map(() => v3()); this.root = null; this.late = this.seen = false;      // where hands and feet were in the last frame, in the world
     this.side = ['R', 'L'].map(s => ({ arm: rig.ix['arm' + s], fore: rig.ix['fore' + s], hand: rig.ix['hand' + s], thigh: rig.ix['thigh' + s], shin: rig.ix['shin' + s], foot: rig.ix['foot' + s], toe: rig.ix['toe' + s] }));
   }
+  // Around a reaction no hand and no foot goes further than `most` metres in one frame. late = something had to be held back
+  // from, reach = shoulder or hip and the length of the limb: what a limb is dragged along by the body counts too
+  hold(v, i, most, from, reach) {
+    const { position, rotation } = this.root, a = -rotation.y; _y.copy(this.was[i]).sub(position); turnXZ(_y, -a);
+    const drag = _y.distanceTo(from) - reach; if (drag > 0) { _y.lerp(from, drag / (drag + reach)); most = Math.max(0, most - drag); }
+    const far = _x.subVectors(v, _y).length(); if (far > most) { v.copy(_y).addScaledVector(_x, most / far); this.late = true; }
+  }
+  // Is this point in the own head or body? r = room to keep around it. Leaves the shortest way out in _z and gives its length
+  inside(v, r) {
+    const { p, q, ix } = this.rig, { hh } = this.d; let far = 0;
+    const out = (bone, w, front, back, h) => { // _x: the point seen from the middle of that part
+      _x.applyQuaternion(_q.copy(q[bone]).conjugate()); if (!h) _x.y = 0; const z = (_x.z < 0 ? front : back) + r, f = Math.hypot(_x.x / (w + r), h ? _x.y / (h + r) : 0, _x.z / z);
+      if (f < 1) { if (f < 0.05) _x.x = 0.05 * w; _x.multiplyScalar(1 / Math.max(f, 0.05) - 1).applyQuaternion(q[bone]); const l = _x.length(); if (l > far) { far = l; _z.copy(_x); } }
+    };
+    _x.subVectors(v, p[ix.head]); _x.sub(_y.set(0, HEAD_Y + 0.5 * hh, HEAD_Z).applyQuaternion(q[ix.head])); out(ix.head, 0.39 * hh, 0.4 * hh, 0.43 * hh, 0.5 * hh);
+    _b.subVectors(p[ix.neck], p[ix.hips]); const u = _a.subVectors(v, p[ix.hips]).dot(_b) / _b.lengthSq(), at = u * 10 | 0;
+    if (u > 0 && at < 10) { const a = this.girth[at], b = this.girth[at + 1], k = u * 10 - at; _x.copy(_a).addScaledVector(_b, -u); out(u > 0.5 ? ix.chest : ix.spine, lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k), 0); }
+    return far;
+  }
+  // The same for the walls of the court
+  beyond(v) {
+    const { position: o, rotation: { y } } = this.root; turnXZ(_z.copy(v), -y); const x = _z.x + o.x, z = _z.z + o.z;
+    return turnXZ(_z.set(clamp(x, 0.02 - COURT.HW, COURT.HW - 0.02) - x, 0, clamp(z, 0.02, COURT.L - 0.02) - z), y).length();
+  }
+  // The racket and the free hand go round the own head and body on their way into a reaction and out of it, and stay inside the walls
+  clear(T) {
+    const { p, q } = this.rig, palm = this.palm.set(0, -0.07, 0).applyQuaternion(q[this.side[1].hand]), side = this.wide.set(1, 0, 0).applyQuaternion(q[this.side[0].hand]); _d.set(T[RD], T[RD + 1], T[RD + 2]).normalize();      // how hand and strings were turned in the last frame is near enough
+    for (let s = 0; s < 2; s++) {
+      const h = s ? LH : RH, S = p[this.side[s].arm], H = this.at.set(T[h], T[h + 1], T[h + 2]).multiplyScalar(this.arm).add(S);
+      for (let n = 0; n < 8; n++) {
+        let far = 0; for (let i = 0; i < (s ? 2 : EDGE.length); i++) { _c.copy(H); if (s) _c.addScaledVector(palm, i); else _c.addScaledVector(_d, EDGE[i][0]).addScaledVector(side, EDGE[i][1]); let l = this.inside(_c, s ? 0.025 : 0.015); if (l > far) { far = l; this.way.copy(_z); } l = this.beyond(_c); if (l > far) { far = l; this.way.copy(_z); } }
+        if (far < 0.002) break; H.add(this.way); if (n > 2) H.addScaledVector(_y.set(0, 0, -1).applyQuaternion(q[this.rig.ix.chest]), 0.03);      // caught between head and shoulder: out to the front
+      }
+      H.sub(S).multiplyScalar(1 / this.arm).clampLength(0.1, 0.995); T[h] = H.x; T[h + 1] = H.y; T[h + 2] = H.z;
+    }
+  }
+  keep(i, p) { turnXZ(this.was[i].copy(p), -this.root.rotation.y).add(this.root.position); }
   joint(i) { const r = this.rig, a = r.par[i]; return r.p[i].copy(r.lp[i]).applyQuaternion(r.q[a]).add(r.p[a]); }
   torso(T) {
     const { ix, p, q } = this.rig;
@@ -886,7 +962,7 @@ class Poser {
     const h = pitch < 0 ? BALL : -0.07, y = ANKLE * Math.cos(pitch) - h * Math.sin(pitch), z = ANKLE * Math.sin(pitch) + h * Math.cos(pitch) - h, a = T[at + 3];
     return out.set(T[at] - z * Math.sin(a), T[at + 1] + y, T[at + 2] + z * Math.cos(a));
   }
-  legs(T) {
+  legs(T, most = 0) {
     const { p, q, ix } = this.rig, { d } = this, reach = this.leg * 0.998;
     for (let s = 0; s < 2; s++) {
       const b = this.side[s], at = s ? FL : FR, x = s ? -1 : 1, hip = this.joint(b.thigh);
@@ -896,6 +972,7 @@ class Poser {
         for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (this.ankle(_c, T, at, m).distanceTo(hip) > reach) hi = m; else lo = m; }
         pitch = Math.min(from, lo); this.ankle(_c, T, at, pitch);
       }
+      if (most) this.hold(_c, 2 + s, most, hip, reach);
       const yaw = T[at + 3], out = s ? T[KL] : T[KR];
       _d.set(0, 0, -1).applyQuaternion(q[ix.hips]); _x.set(1, 0, 0).applyQuaternion(q[ix.hips]);
       _d.addScaledVector(_x, x * out).add(_y.set(Math.sin(yaw) * 0.8, 0.12, -Math.cos(yaw) * 0.8));
@@ -904,11 +981,11 @@ class Poser {
       q[b.toe].copy(q[b.foot]).multiply(turn(_q, 0, pitch < 0 ? pitch * 0.9 * (1 - smooth(0.02, 0.12, T[at + 1])) : 0, 0));
     }
   }
-  arms(T) {
+  arms(T, most = 0) {
     const { rig, d, arm } = this, { p, q, ix } = rig;
     for (let s = 0; s < 2; s++) {
       const b = this.side[s], h = s ? LH : RH, e = s ? LE : RE;
-      _c.set(T[h], T[h + 1], T[h + 2]).multiplyScalar(arm); _d.copy(p[b.arm]).add(_c);
+      _c.set(T[h], T[h + 1], T[h + 2]).multiplyScalar(arm); _d.copy(p[b.arm]).add(_c); if (most) { this.hold(_d, s, most, p[b.arm], arm); _c.subVectors(_d, p[b.arm]); }
       p[b.arm].addScaledVector(_c, 0.07); // the shoulder follows the hand a little
       this.limb(b.arm, b.fore, b.hand, _d, _c.set(T[e], T[e + 1], T[e + 2]), d.upper, d.fore, 1);
     }
@@ -979,18 +1056,19 @@ const turnXZ = (v, a) => { const c = Math.cos(a), s = Math.sin(a), x = v.x * c -
 
 class Animator {
   constructor(rig, d, chains, root, body) {
-    this.d = d; this.root = root; this.body = body; this.rig = rig; this.poser = new Poser(rig, d); this.springs = new Springs(rig, chains, d);
+    this.d = d; this.root = root; this.body = body; this.rig = rig; this.poser = new Poser(rig, d); this.poser.root = root; this.springs = new Springs(rig, chains, d);
     const mk = o => makePose(d, o);
     this.set = { ready: mk(READY), run: mk(RUN), serve: mk(SERVE), down: mk(DOWN), cutin: mk(CUTIN) };
-    for (const k of Object.keys(MENU[d.id])) this.set[k] = mk(MENU[d.id][k]);
+    this.acts = { ...MENU[d.id] }; for (const k of Object.keys(REACT)) this.acts[k] = reaction(d.id, k);
+    for (const k of Object.keys(this.acts)) this.set[k] = mk(this.acts[k]);
     this.T = new Float32Array(N); this.out = new Float32Array(N); this.off = new Float32Array(N); this.C = new Float32Array(N); this.K = new Float32Array(KT.length * ROW); this.S = new Float32Array(ROW);
     this.feet = [0, 1].map(() => ({ p: v3(), yaw: 0, pitch: 0, from: v3(), fromYaw: 0, fromPitch: 0, to: v3(), toYaw: 0, t: 1, dur: 1, lift: 0, down: true }));
-    this.P = v3(); this.hc = v3(); this.rc = v3(); this.hips = v3(); this.ball = v3(); this.drift = v3(); this.diveAt = v3(); this.diveHit = v3(); this.aim = v3(); this.w = v3(); this.lastAt = v3(); this.tell = new Float32Array(1 + ROW); this.slid = v3(); this.hipW = v3(); this.racket = v3();
+    this.P = v3(); this.hc = v3(); this.rc = v3(); this.hips = v3(); this.ball = v3(); this.drift = v3(); this.diveAt = v3(); this.diveHit = v3(); this.aim = v3(); this.w = v3(); this.lastAt = v3(); this.tell = new Float32Array(1 + ROW); this.slid = v3(); this.hipW = v3(); this.racket = v3(); this.racketW = v3(); this.arc = [0, 0];
     this.time = 0; this.face = { eye: 'open', mouth: 'neutral' }; this.reset();
   }
   reset() {
     this.clip = -1; this.key = null; this.blend = this.span = 1; this.phase = 0; this.pyaw = 0; this.dip = this.dipV = 0; this.ax = this.az = 0; this.vx = this.vz = 0; this.held = this.turned = this.spun = this.cross = this.dives = 0; this.lastT = 9; this.lastSide = '';
-    this.swingId = 0; this.stepped = 0; this.diveT = 0; this.wasDive = false; this.ballV = 0; this.hopT = 1; this.menu = null; this.fresh = true; this.drift.set(0, 0, 0); this.slid.set(0, 0, 0); this.away = 0; this.awayId = -1; this.wasSplit = false; this.trick = null; this.air = this.kick = 0; this.springs.fresh = true; this.gait = false; this.blinkAt = 1.5;
+    this.swingId = 0; this.stepped = 0; this.diveT = 0; this.wasDive = false; this.ballV = 0; this.hopT = 1; this.menu = null; this.fresh = true; this.drift.set(0, 0, 0); this.slid.set(0, 0, 0); this.away = 0; this.awayId = -1; this.wasSplit = false; this.trick = null; this.air = this.kick = this.acting = this.swivel = this.twist = this.winding = this.facing = 0; this.still = this.poser.seen = false; this.springs.fresh = true; this.gait = false; this.blinkAt = 1.5;
   }
   // Inertial blend: remember the jump between the shown pose and the new clip, then fade that jump out.
   begin(clip, key, span) {
@@ -1002,10 +1080,12 @@ class Animator {
     const v = this.jump ? out : off; // offsets keep their direction in the world while the root turns
     for (let i = 0; i < VECTORS.length; i++) { const at = VECTORS[i]; turnXZ(_a.set(v[at], 0, v[at + 2]), -this.spun); v[at] = _a.x; v[at + 2] = _a.z; }
     v[PYAW] -= this.spun; this.spun = 0;
-    if (this.jump) { for (let i = 0; i < N; i++) off[i] = out[i] - T[i]; for (let i = 0; i < ANGLES.length; i++) off[ANGLES[i]] = wrap(off[ANGLES[i]]); this.blend = 0; this.span = this.nextSpan; this.jump = false; }
+    if (this.jump) { for (let i = 0; i < N; i++) off[i] = out[i] - T[i]; for (let i = 0; i < ANGLES.length; i++) off[ANGLES[i]] = wrap(off[ANGLES[i]]); if (this.acting) for (let s = 0; s < 2; s++) { const at = s ? LH : RH; turnXZ(_a.set(off[at], 0, off[at + 2]), -T[PYAW] - off[PYAW] / 2); this.arc[s] = 0.9 * smooth(0.3, 1, Math.abs(_a.x)); } this.blend = 0; this.span = this.nextSpan; this.jump = false; }
     this.blend = Math.min(this.span, this.blend + dt);
     const x = this.blend / this.span, k = 1 - x * x * x * (10 - 15 * x + 6 * x * x);
     for (let i = 0; i < N; i++) out[i] = T[i] + off[i] * k;
+    // a hand that changes sides on its way into a reaction or out of it goes round the front of the body, as in CROSS
+    if (this.acting && x < 1 && this.clip !== SWING) for (let s = 0; s < 2; s++) if (this.arc[s]) { const at = s ? LH : RH; turnXZ(_a.set(0, 0, -this.arc[s] * Math.sin(Math.PI * x)), out[PYAW]); out[at] += _a.x; out[at + 2] += _a.z; }
   }
 
   // The hips never leave the feet faster than a person can throw them, whatever the clips ask for.
@@ -1017,8 +1097,8 @@ class Animator {
 
   // Between swings the racket never turns faster than a wrist can. Without this it flips over when a blend passes through its opposite direction.
   wrist(dt) {
-    const { out, racket } = this, to = _a.set(out[RD], out[RD + 1], out[RD + 2]).normalize(), most = 25 * dt;
-    if (this.clip === LOCO && !this.fresh && racket.angleTo(to) > most) {
+    const { out, racket } = this, to = _a.set(out[RD], out[RD + 1], out[RD + 2]).normalize(), slow = this.acting && this.clip !== SWING && this.clip !== DIVE, most = (slow ? 8 : 25) * dt; if (slow) turnXZ(racket.copy(this.racketW), -this.yaw);      // into a reaction and out of it the arm is not in a hurry
+    if ((this.clip === LOCO || slow) && !this.fresh && racket.angleTo(to) > most) {
       _b.crossVectors(racket, to); if (_b.lengthSq() < 1e-4) _b.set(1, 0, 0);
       to.copy(racket).applyAxisAngle(_b.normalize(), most); put(out, RD, to.x, to.y, to.z);
     }
@@ -1038,11 +1118,11 @@ class Animator {
   posed(name, spec, t) {
     const { T, d } = this; T.set(this.set[name]);
     breathe(T, this.time, name === 'lose' ? 2 : 1);
-    let up = 0;
+    let up = 0; if (this.still) { this.face.eye = spec.face[0]; this.face.mouth = spec.face[1]; return 0; }
     if (spec.beat) { const b = Math.abs(osc(t, spec.beat / 2)); T[PY] -= 0.022 * d.k * (1 - b); T[PROL] += osc(t, spec.beat / 2) * 0.05; T[CROL] -= osc(t, spec.beat / 2) * 0.06; }
     if (spec.jump) up = hop(t, 1.35) * spec.jump * d.k;
     if (spec.wave) { T[LH] += osc(t, 1.6) * 0.09; T[WPIT] += osc(t, 1.6, 0.1) * 0.4; }
-    if (spec.pump) { T[LH + 1] += osc(t, 2.7) * 0.12; T[LH + 2] += osc(t, 2.7, 0.2) * 0.08; }
+    if (spec.pump) { T[LH + 1] += osc(t, 2.7) * 0.12 * spec.pump; T[LH + 2] += osc(t, 2.7, 0.2) * 0.08 * spec.pump; }
     if (spec.squeeze) { const s = osc(t, 0.8) * 0.05 * spec.squeeze; T[RH] -= s; T[LH] += s; T[RH + 1] += s; T[LH + 1] += s; }
     if (spec.spin) { const a = t * 5 * spec.spin; T[RN] = Math.cos(a); T[RN + 2] = Math.sin(a); }
     if (up) { T[PY] += up; T[FR + 1] += up; T[FL + 1] += up * (1 + (spec.tuck || 0)); T[FR + 4] -= up * 3; T[FL + 4] -= up * 4; T[FL + 2] += up * (spec.tuck || 0) * 2; }
@@ -1066,17 +1146,18 @@ class Animator {
     this.speed = Math.hypot(pl.vx, pl.vz);
     if (this.fresh) for (let s = 0; s < 2; s++) { this.home(feet[s], s); feet[s].p.copy(feet[s].to); feet[s].yaw = feet[s].toYaw; feet[s].t = 1; feet[s].down = true; }
 
-    const st = pl.state;
+    const st = pl.state, act = this.acts[pl.react] ? pl.react : '';      // act: a reaction between points, else a finished point is won or lost
     this.loco(dt);
-    const over = st === 'win' || st === 'lose', down = this.wasDive && this.clip === DIVE;
+    const over = st === 'win' || st === 'lose' || !!act; this.acting = over ? 0.45 : Math.max(0, this.acting - dt); this.still = this.calm && !!act;      // acting: hands, feet and racket have a top speed
+    const down = this.wasDive && this.clip === DIVE;
     if (st === 'splits') this.wasSplit = true; else if (this.clip === LOCO || (sw && sw.t < -0.1)) this.wasSplit = false;      // a swing held for a late swipe stays down
     // the point is over: finish the swing, land the dive and stop running before the reaction starts
-    if (over && this.speed < 0.3 && (this.clip === POSE || (down ? this.diveT > 0.4 : !(sw && sw.t > 0)))) this.begin(POSE, st, this.wasDive ? 0.8 : 0.38);
+    if (over && this.speed < (act ? 1.2 : 0.3) && (this.clip === POSE || (down ? this.diveT > 0.4 || (act && this.diveT < -0.15) : !(sw && sw.t > 0)))) this.begin(POSE, act || st, this.wasDive && this.diveT > 0 ? 0.8 : act ? 0.32 : 0.38);      // a dive that a call stops before the take-off is left out
     else if (st === 'dive' || (down && this.diveT < 0.4 && st !== 'recover')) this.begin(DIVE, down && sw && sw.t < this.diveT - 0.12 ? ++this.dives : this.dives, sw && sw.t < -0.12 ? 0.17 : 0.34); // a late dive starts from standing
     else if ((this.wasDive || this.wasSplit) && (st === 'recover' || (over && this.wasDive))) this.begin(RISE, 0, 0.45);
-    else if (sw && sw.t > -0.62 && !(this.wasDive && sw.t > 0)) this.begin(SWING, this.wasSplit ? -this.swingId : this.swingId, this.cross ? this.crossing : clamp(-sw.t * 0.55, 0.1, 0.26));
+    else if (sw && sw.t > -0.62 && !(this.wasDive && sw.t > 0)) this.begin(SWING, this.wasSplit ? -this.swingId : this.swingId, this.cross ? this.crossing : clamp(act ? 1 : -sw.t * 0.55, 0.1, 0.26));
     else if (st === 'serve') this.begin(SERVING, 0, 0.3);
-    else this.begin(LOCO, 0, this.wasDive || this.wasSplit ? 0.5 : 0.3);
+    else this.begin(LOCO, 0, this.wasDive || this.wasSplit || (this.acting && this.clip === POSE && this.blend < this.span) ? 0.5 : 0.3);      // the last: still getting up when the reaction ends
     if (this.clip === DIVE) { if (!this.wasDive) { this.wasDive = true; this.aimed = !!sw; this.diveT = sw && sw.t < 0 ? sw.t : 0; } } else if (this.clip !== RISE && !(sw && sw.t > 0)) this.wasDive = false;
 
     this.world(this.ball.copy(ball)); // ball in root space for the head
@@ -1085,7 +1166,7 @@ class Animator {
     else if (this.clip === DIVE) near = this.dive(sw, dt);
     else {
       this.drift.multiplyScalar(Math.exp(-4.5 * dt));
-      if (this.clip === POSE) this.match(st, dt); else {
+      if (this.clip === POSE) this.match(act || st, dt); else {
         if (this.clip === RISE) this.mix(this.set.down, 1, 0, FR);
         if (this.clip === SERVING) this.serving(ball);
         this.w.copy(this.drift); turnXZ(this.w, -this.yaw); T[PX] += this.w.x; T[PZ] += this.w.z;
@@ -1093,13 +1174,15 @@ class Animator {
       }
     }
     this.spring(dt, ball, near);
-    this.settle(dt); this.steady(dt); this.wrist(dt);
+    if (this.jump && this.twist) this.spin(out, -this.twist);
+    this.settle(dt); this.wind(dt); this.steady(dt); this.wrist(dt);
     if (this.cross && sw && this.clip === SWING) {   // the racket passes in front of the body and is only then held to the ball
       const u = 1 - this.cross / this.crossing; near *= Math.max(smooth(0.4, 1, u), smooth(-0.045, -0.005, sw.t));
       this.w.set(0, 0, -0.8 * Math.sin(Math.PI * u)); turnXZ(this.w, out[PYAW]); out[RH] += this.w.x; out[RH + 2] += this.w.z;
     }
+    if (over && this.blend < this.span) near = 0;      // a swing at the air as the rally ends: there is no ball to hold the racket to
     if (near && !this.miss) this.pin(near, sw ? sw.t : 9, dt);
-    turnXZ(this.hipW.set(out[PX], 0, out[PZ]), this.yaw); this.racket.set(out[RD], out[RD + 1], out[RD + 2]).normalize();
+    turnXZ(this.hipW.set(out[PX], 0, out[PZ]), this.yaw); this.racket.set(out[RD], out[RD + 1], out[RD + 2]).normalize(); turnXZ(this.racketW.copy(this.racket), this.yaw);
     this.plantFeet(out);
     this.mood(st, sw);
     this.fresh = false;
@@ -1143,12 +1226,43 @@ class Animator {
     poser.torso(T); const S = rig.p[poser.side[1].arm]; _a.copy(this.ball).sub(S); _a.y -= 0.05;
     if (_a.length() < poser.arm * 1.15) { _a.multiplyScalar(1 / poser.arm).clampLength(0, 0.96); T[LH] = _a.x; T[LH + 1] = _a.y; T[LH + 2] = _a.z; }
   }
-  match(st, dt) { // win and lose, with the feet in root space
-    const spec = MENU[this.d.id][st], first = this.jump; if (first) { this.poseTime = 0; this.gait = false; } this.poseTime += dt;
-    this.posed(st, spec, this.poseTime);
+  // What moves in a reaction, and which way the body turns
+  react(spec, t) {
+    const { T, poser, rig, d } = this, a = this.calm ? 0 : spec.much, s = t * spec.quick, once = Math.sin(Math.PI * clamp(s / 0.7));
+    if (spec.nod) T[HPIT] += spec.nod * (a ? Math.max(0, osc(s, 1.9, -0.25)) * Math.min(1, a + 0.3) : 0.5);
+    if (spec.tap) { const u = 0.5 - 0.5 * osc(s, 3.4); T[LH + 2] -= 0.02; T[LH] -= 0.16 * u * a; T[LH + 1] -= 0.05 * u * a; }
+    if (spec.rub) { T[LH + 2] += osc(s, 1.6) * 0.07 * a; T[HROL] += osc(s, 1.6) * 0.05 * a; }
+    if (spec.shrug) { const u = once * 0.16 * spec.shrug * a; T[RH + 1] += u; T[LH + 1] += u; T[PY] += u * 0.06; }
+    if (spec.twirl) { const u = Math.sin(s * 5) * 0.45 * a, x = T[RN], z = T[RN + 2]; T[RN] = x * Math.cos(u) - z * Math.sin(u); T[RN + 2] = x * Math.sin(u) + z * Math.cos(u); }
+    if (spec.pant) { const u = osc(s, 1.5) * a; T[CPIT] += u * 0.05; T[PY] += u * 0.008; T[HPIT] -= u * 0.06; }
+    if (spec.knees) { // each hand on its own knee, whatever the build
+      poser.torso(T); poser.legs(T);
+      for (let i = 0; i < 2; i++) { const b = poser.side[i], h = i ? LH : RH; if (i && spec.knees > 1) continue; _a.copy(rig.p[b.shin]).sub(rig.p[b.arm]); _a.x += (i ? -1 : 1) * 0.02; _a.y += 0.05 * d.k; _a.z -= 0.05 * d.k; _a.multiplyScalar(1 / poser.arm).clampLength(0, 0.985); T[h] = _a.x; T[h + 1] = _a.y; T[h + 2] = _a.z; }
+    }
+  }
+  // A turn of the whole body on the spot is kept apart from the blend of two poses, or arms would cross the body half way. twist = how far it is turned now, seen from the root
+  spin(P, a) { for (let i = 0; i < VECTORS.length; i++) { const at = VECTORS[i]; turnXZ(_a.set(P[at], 0, P[at + 2]), a); P[at] = _a.x; P[at + 2] = _a.z; } P[PYAW] += a; P[HYAW] += a; }
+  wind(dt) {
+    const to = this.clip === POSE ? this.swivel : 0; if (!to && !this.twist) { this.winding = 0; return; }
+    if (this.winding !== (to || -1)) { this.winding = to || -1; this.windT = 0; this.windFrom = this.twist; this.windBy = 0; }
+    this.windT += dt;
+    if (to) { this.windBy += wrap(wrap(to - this.yaw) - this.windFrom - this.windBy); this.twist = this.windFrom + this.windBy * smooth(0, Math.max(0.34, this.span * 0.9), this.windT); }
+    else { // Out of it the body turns the shorter way to where the player goes, so it waits for the first steps. By way of the front wall it became a full turn on the spot
+      const go = this.speed > 1.5, by = wrap((go ? Math.atan2(this.vx, -this.vz) * 0.85 : this.yaw) - this.facing);      // 1.5 and 0.85: how a runner turns in sim.js
+      if (go || this.windT > 0.2) this.facing += clamp(by * (1 - Math.exp(-14 * dt)), -8 * dt, 8 * dt);
+      this.twist = wrap(this.facing - this.yaw); if (Math.abs(this.twist) < 0.02 && Math.abs(by) < 0.02) this.twist = 0;
+    }
+    this.facing = this.yaw + this.twist;
+    if (this.twist) this.spin(this.out, this.twist);
+  }
+  match(st, dt) { // win, lose and the reactions, with the feet in root space
+    const spec = this.acts[st], first = this.jump; if (first) { this.poseTime = 0; this.gait = false; const { x } = this.root.position, wide = x > 1.5 && spec.wide; this.swivel = (wide || Math.min(spec.swivel || 0, x < -1.9 ? 115 : 180)) * RAD * (wide || Math.abs(x) > 1.9 ? -Math.sign(x) : Math.sign(wrap(this.yaw + this.out[PYAW] + this.twist)) || 1); }      // to the side they already face, but never to a wall close by, nor with the racket arm out into it
+    this.poseTime += dt;
+    this.posed(st, spec, this.poseTime); if (REACT[st]) this.react(spec, this.poseTime);
+    const head = this.swivel ? this.yaw + wrap(this.swivel - this.yaw) * 0.92 : this.yaw;
     for (let s = 0; s < 2; s++) { // step into the pose, then follow it
       const f = this.feet[s], at = s ? FL : FR, { T } = this;
-      turnXZ(f.to.set(T[at], 0, T[at + 2]), this.yaw).add(this.root.position); f.toYaw = T[at + 3] + this.yaw;
+      turnXZ(f.to.set(T[at], 0, T[at + 2]), head).add(this.root.position); f.toYaw = T[at + 3] + head;
       if (first) this.step(s, 0.2 + s * 0.12, 0.07);
       if (f.t < 1) this.glide(f, dt); else { f.p.copy(f.to); f.p.y = T[at + 1]; f.yaw = f.toYaw; f.pitch = damp(f.pitch, T[at + 4], 18, dt); f.down = f.p.y < 0.02; }
     }
@@ -1383,7 +1497,10 @@ class Animator {
   }
   finish(dt, target) {
     const { poser, out, rig, body } = this;
-    poser.torso(out); poser.legs(out); poser.arms(out); poser.head(out, target, dt);
+    const slow = this.acting && poser.seen && this.clip !== SWING && this.clip !== DIVE; poser.late = false; poser.seen = true;
+    poser.torso(out); poser.legs(out, slow ? 13.5 * dt + 1e-6 : 0); poser.head(out, target, dt); if (slow) poser.clear(out); poser.arms(out, slow ? 10 * dt + 1e-6 : 0);      // 1e-6: 0 would be no limit, and hands would jump when the game is paused
+    for (let s = 0; s < 2; s++) { poser.keep(s, rig.p[poser.side[s].hand]); poser.keep(2 + s, rig.p[poser.side[s].foot]); }
+    if (slow && poser.late) this.acting = Math.max(this.acting, dt * 1.5);      // until they have caught up
     body.updateWorldMatrix(true, false); this.springs.update(body.matrixWorld, dt); rig.apply();
     // blink every few seconds
     this.blinkAt -= dt; if (this.blinkAt < -0.13) this.blinkAt = 1.6 + 2.6 * frac(Math.sin(this.time * 91.7) * 43758.5);
@@ -1464,6 +1581,7 @@ export function createCharacter(id, kit = 0, racket) {      // kit: which outfit
     update(dt, player, ball) { anim.spent = player.energy < 0.3; anim.update(dt, player, ball); show(); },
     pose(name, dt) { anim.pose(name, dt); show(); },
     reset() { anim.reset(); },                         // forget the pose it was in: the next one is taken at once
+    set calm(v) { anim.calm = v; },                    // reduced motion: reactions are held still
     ground(v) { return v.set(anim.out[PX], v.y, anim.out[PZ]); }, // floor point under the hips, in root space
     headWorld(v) { body.updateWorldMatrix(true, false); return v.set(0, 0.4 * hh, 0).applyQuaternion(q[ix.head]).add(p[ix.head]).applyMatrix4(body.matrixWorld); },
     racketWorld(v) { body.updateWorldMatrix(true, false); return v.set(0, RL, 0).applyQuaternion(q[ix.handR]).add(p[ix.handR]).applyMatrix4(body.matrixWorld); },

@@ -4,7 +4,7 @@ import { CAST, COURT, CUPS, ROSTER, ROUNDS, WINDOW, BUILD, PRACTICE, DARES, ladd
 import { createAims, meant } from './aims.js';
 import { load, merge, dayKey, ladderBout, cupBout, dailyBout, practiceBout, evenBout, enterCup, finish, kitOf, kitOpen, racketOf } from './progress.js';
 import { createDares } from './dares.js';
-import { Match, STICK, WALL } from './sim.js';
+import { Match, STICK, WALL, PANEL, H as TICK, EVERY } from './sim.js';
 import { createCharacter } from './character.js';
 import { createStage } from './stage.js';
 import { createFx } from './fx.js';
@@ -20,6 +20,7 @@ import { t, setLang, prefer } from './lang.js';
 import { installable, steady } from './install.js';
 import { OnlineMatch } from './online.js';
 import { createLink } from './link.js';
+import { NAMES, createNames, wordFor, fits, stand, place } from './names.js';
 import { connect, save as send, canSend, sendAnswers } from './cloud.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +57,7 @@ function body(id, kit = 0, racket = '') {      // racket: the dare that won it, 
   const key = `${id} ${kit} ${racket}`;
   if (!bodies.has(key)) {
     for (const [k, old] of bodies) if (k.startsWith(id + ' ') && old !== hero && old !== rival) { old.root.removeFromParent(); old.dispose(); bodies.delete(k); }      // one outfit of each at a time
-    const c = createCharacter(id, kit, racketById(racket)); c.root.add(c.shade = blob(id)); bodies.set(key, c);
+    const c = createCharacter(id, kit, racketById(racket)); c.calm = reduced; c.root.add(c.shade = blob(id)); bodies.set(key, c);
   }
   return bodies.get(key);
 }
@@ -157,7 +158,7 @@ const music = () => match && Math.max(...match.score) >= match.target - 1 ? 'ten
 function startMatch() {
   const { foe } = bout, cup = bout.event === 'cup', online = bout.event === 'online', practice = bout.event === 'practice', target = online ? net.target : ['ladder', 'even'].includes(bout.event) ? save.target : practice ? PRACTICE.balls : 5;
   drill = practice ? { focus: bout.focus, nicks: 0, saved: 0, dying: false, balls: 0, perfect: 0, hit: 0, run: 0, over: false, aims: createAims(), aim: null, sent: null } : null; replay.clear();
-  mode = 'match'; paused = false; ended = null; freeze = stillIn = slowFor = resultIn = easy = 0; slow = 1; shown[0] = shown[1] = false; clearTimeout(whyTimer); clearTimeout(tireTimer);
+  mode = 'match'; paused = false; ended = null; freeze = stillIn = slowFor = resultIn = easy = 0; slow = 1; shown[0] = shown[1] = false; clearTimeout(whyTimer); clearTimeout(tireTimer); names.lost(); unname();
   stats = { perfect: 0, hits: 0, best: 0 }; tally = createStats(); since = null;
   report = createReport({ build: BUILD, control: save.control, hero: save.hero, rival: foe, rung: bout.label, target, screen: `${innerWidth}x${innerHeight}`, touch: navigator.maxTouchPoints > 0 });
   audio.rally(0); match = online ? new OnlineMatch({ control: save.control, foeControl: net.foe.control, target, you: save.hero, rival: foe, seed: (Date.now() & 0x7fffffff) || 1, first: net.first, delay: net.link.delay, send: net.link.send }) : new Match({ practice, focus: bout.focus, control: save.control, target, you: save.hero, rival: foe, skill: bout.skill, extra: bout.extra, seed: (Date.now() & 0x7fffffff) || 1, assist: bout.assist });
@@ -240,15 +241,15 @@ const RULING = {                                     // lets and strokes: [the b
   again: ['YOUR SECOND TRY', '{foe}’S SECOND TRY'], turn: ['YOU HAD TURNED', '{foe} HAD TURNED'],      // why it is only a let
 };
 function rule(e) {
-  const foe = foeName().toUpperCase(), text = t(RULING[e.more || e.why][e.who], { foe });
+  const foe = foeName().toUpperCase(), text = t(RULING[e.more || e.why][e.who], { foe }), close = e.agree <= PANEL.close ? t('{n} of 10 referees agree', { n: e.agree }) : '';      // only a close call says so: on a clear one the line would be the same every time, and one more thing to read
   ui.say(e.call === 'nolet' ? 'NO LET' : e.call.toUpperCase(), 'call'); clearTimeout(whyTimer);
-  whyTimer = setTimeout(() => { if (match && !paused) ui.say(e.call === 'let' ? `${text} · ${t('PLAY IT AGAIN')}` : e.call === 'stroke' ? `${text} · ${t(e.who === 0 ? 'YOUR POINT' : 'THEIR POINT')}` : text, 'call'); }, 350);
+  whyTimer = setTimeout(() => { if (match && !paused) ui.say(e.call === 'let' ? `${text} · ${t('PLAY IT AGAIN')}` : e.call === 'stroke' ? `${text} · ${t(e.who === 0 ? 'YOUR POINT' : 'THEIR POINT')}` : text, 'call', close); }, 350);
 }
 let whyTimer = 0, ruled = 0;                          // ruled: match time of the last call, whose reason is still on screen
 const pan = x => Math.max(-1, Math.min(1, x / COURT.HW)) * 0.6;
 const on = {
   hit(e) {
-    const you = e.who === 0, strong = e.super || e.shot === 'smash';
+    const you = e.who === 0, strong = e.super || e.shot === 'smash'; unname(); const kind = names.hit(e, basics() || easy > 0); if (kind && !drill?.over) named = { kind, age: 0, late: 0, spot: null };
     audio.rally(match.rally);
     audio.sfx(e.super ? 'super' : e.quality === 'perfect' ? 'perfect' : strong ? 'hit3' : e.shot === 'drop' ? 'hit1' : 'hit2', { pan: pan(e.x), gain: you ? 1 : 0.75 });
     const counts = drill && !drill.over && !basics() && !easy, saved = counts && you && drill.dying && !!e.land;      // saved: a nick shot that you got back
@@ -267,8 +268,8 @@ const on = {
   wall(e) { audio.sfx(e.wall === 'front' ? 'wall' : 'glass', { pan: pan(e.x), gain: Math.min(1, e.speed / 22) }); },
   floor(e) { audio.sfx('bounce', { pan: pan(e.x), gain: Math.min(0.8, e.speed / 14) }); landed(); },
   serve() { const d = match.time - toldAt; if (d >= 0 && d < 2) ui.hush(); },      // the line about being tired must not hide the ball
-  dig() { ui.say('PERFECT ONLY!', 'perfect'); },
-  volleyIt() { ui.say('VOLLEY IT!', 'perfect'); },
+  dig() { unname(); ui.say('PERFECT ONLY!', 'perfect'); },
+  volleyIt() { unname(); ui.say('VOLLEY IT!', 'perfect'); },
   miss(e) { if (e.who === 0 && e.dig) ui.say(e.late ? 'LATE' : 'EARLY', 'ok'); },
   body(e) { audio.sfx('bounce', { pan: pan(e.x), gain: 1 }); view.shake(0.25); },
   nick() { ui.say('NICK!', 'perfect'); audio.sfx('nick'); stage.react('ooh'); },
@@ -276,11 +277,11 @@ const on = {
   out() { ui.say('OUT', 'bad'); audio.sfx('ooh'); },
   superReady(e) { audio.sfx('charge'); if (e.who === 0 && !quiet()) ui.say(t('{move} READY', { move: t(CAST[save.hero].move).toUpperCase() }), 'super'); },
   call(e) {
-    const held = e.call !== 'nolet'; ruled = match.time; rule(e); report.call(e);
+    const held = e.call !== 'nolet'; names.lost(); ruled = match.time; rule(e); report.call(e);
     if (held) { still = bout.event === 'online' ? 0.6 : met.has(e.call) ? 0.5 : 1.1; stillIn = 0.22; met.add(e.call); audio.sfx('ooh'); stage.react('ooh'); }     // the first of each kind stays longer
   },
   point(e) {
-    match.calls = !basics() && !drill;                         // no lets or strokes until the lessons are over
+    names.lost(); match.calls = !basics() && !drill;                         // no lets or strokes until the lessons are over
     stats.best = Math.max(stats.best, e.rally);
     if (e.winner === 1 && (e.reason === 'tin' || e.reason === 'out')) report.fault();
     report.point(e);
@@ -323,6 +324,31 @@ function superShow(who) {
   const id = who === 0 ? save.hero : bout.foe, c = CAST[id], first = !shown[who] && !quiet();
   shown[who] = true; freeze = bout.event === 'online' ? 0.5 : reduced ? 0.25 : first ? 0.85 : 0.3; view.punch(1); view.shake(0.6); stage.react('ooh');
   if (quiet()) return; if (first) ui.cutIn({ name: who ? foeName() : c.name, move: c.move, color: c.aura, image: portrait(id, who ? bout.kit || 0 : undefined) }); else ui.say(t(c.move).toUpperCase(), 'super');
+}
+// The name of the rival's shot above their head. It never stands in the way of the ball, the ring, the target on the wall or anything else on screen: then it goes to one side of the head, or stays away
+const names = createNames(save, store), eye = new THREE.Vector3(), soon = new THREE.PerspectiveCamera();
+let named = null;                                     // { kind, age, late: seconds it has looked for a place, spot: from the head to the name, w, h: its size, at: from the feet to the head }
+function unname() { if (named) { named = null; ui.shot(null); } }
+function naming(real) {
+  const n = named, W = innerWidth, H = innerHeight; if (!n) return; n[n.spot ? 'age' : 'late'] += real;
+  if (mode !== 'match' || paused || match.phase !== 'rally' || n.age > NAMES.secs || n.late > NAMES.wait || learning()) return unname();
+  const { players: [you, foe], _path: P, _flown, cue, goal } = match, cam = view.cam, shut = ui.shut();
+  rival.headWorld(eye); eye.x -= foe.x; eye.z -= foe.z; if (n.at) n.at.lerp(eye, 1 - Math.exp(-9 * real)); else Object.assign(n, { at: eye.clone() }, ui.shot(wordFor(n.kind)));      // softly: the head bobs and dips, the name should not
+  // Everything in px as it will be from `s` to `s + span` seconds from now, seen by camera c
+  const look = (c, s, span, clear) => {
+    const dot = (x, y, z) => { eye.set(x, y, z).project(c); return [(eye.x + 1) / 2 * W, (1 - eye.y) / 2 * H]; }, metre = H / 2 / Math.tan(c.fov * Math.PI / 360) / Math.max(1, c.position.z - foe.z), way = [], round = [], step = TICK * EVERY, now = _flown / EVERY;
+    for (let i = Math.floor(now + s / step); i <= Math.ceil(now + (s + span) / step) && i < P.n; i++) way.push(dot(P.x[i], P.y[i], P.z[i]));
+    if (!s && _flown < EVERY && way.length) round.push([...way[0], 0.4 * metre]);      // the star of the hit
+    const ring = cue ? fx.ringSize(cue, match.control, s, s + span) * H / 2 : 0; if (ring) round.push([...dot(cue.x, cue.y, cue.z), ring]);
+    const run = 0.8 * Math.min(s, 0.3), back = s / 2, [x, y] = dot(foe.x * (1 - back) + foe.vx * run + n.at.x * (1 - s), n.at.y + (1.45 - n.at.y) * s + 0.26, foe.z + (COURT.T.z - foe.z) * back + foe.vz * run + n.at.z * (1 - s));      // after the shot the rival straightens up and makes for the T: measured, within about 0.1 m for the first 0.3 s
+    return { x, y, room: { w: n.w, h: n.h, side: 0.3 * metre, W, H, way, round, clear, shut: [...shut, ...(goal ? [[...dot(goal.x - goal.w, goal.y + goal.h, 0), ...dot(goal.x + goal.w, goal.y - goal.h, 0)]] : []), ...(n.spot || s > 0.3 ? [] : [[...dot(you.x - 0.4, 1.75, you.z), ...dot(you.x + 0.4, 0, you.z)]])] } };      // nor over you, when it looks for its place
+  };
+  const now = look(cam, 0, NAMES.soon, n.spot ? NAMES.keep : NAMES.clear);
+  if (n.spot) { if (!fits(now, n.spot) || (n.age > NAMES.alone && (now.x < 0 || now.x > W))) return unname(); if (n.age > 0.3) names.seen(n.kind); }      // gone sooner: nobody has read it
+  else {                                             // the ball, the ring, the rival and the camera are all about to move, so it needs room at each moment of its time, not only now
+    n.spot = place([now, ...Array.from({ length: 9 }, (_, i) => { const s = (i + 1) * NAMES.step; soon.copy(cam); Object.assign(soon.position, view.soon(s), { y: cam.position.y }); soon.updateMatrixWorld(); return look(soon, s, NAMES.soon, NAMES.clear); })]); if (!n.spot) return;      // the ball has only just left the racket: a moment later there may be room
+  }
+  ui.shotAt(...stand(now, n.spot));
 }
 // Practice: a target for each ball, once you know the four basic shots
 function aiming() {
@@ -475,7 +501,7 @@ function tick(real, took = real) {
     if (drill) aiming(); fx.update(dt, match, view.cam); ui.hud(match); ui.walls(mode === 'match' && !paused && save.control === 'swipe' && match.phase === 'rally' && !basics() && !drill ? match.cue : null); ui.tip(mode === 'match' && !paused && save.control === 'stick' && match.phase === 'rally' && lesson < 0 && !match.cue && save.holds < 5); if (mode === 'match' && bout.event === 'online') lagging(real);
     if (resultIn > 0 && !paused && (resultIn -= real) <= 0) { if (startReplay()) return; showResult(); }
   } else hero?.pose(mode === 'select' ? 'select' : 'idle', real);
-  stage.update(real, match?.ball); view.update(real, match);
+  stage.update(real, match?.ball); view.update(real, match); naming(real);
 }
 resize(); toTitle(); requestAnimationFrame(frame);
 installable(); steady();

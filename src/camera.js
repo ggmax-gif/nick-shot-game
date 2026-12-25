@@ -18,6 +18,9 @@ function spring(s, target, time, dt) {
   return s.v;
 }
 
+// The same spring `secs` seconds later, if its target stays where it is
+function ahead(s, target, time, secs) { const w = 2 / time, d = s.v - target; return target + (d + (s.d + w * d) * secs) * Math.exp(-w * secs); }
+
 export function createCamera() {
   const cam = new THREE.PerspectiveCamera(60, 0.46, 0.3, 600);
   const base = { ...TALL }, side = { v: 0, d: 0 }, back = { v: 0, d: 0 }, lift = { v: 0, d: 0 };
@@ -55,9 +58,9 @@ export function createCamera() {
     if (s) want = hold(want, wind, rz, 0.94);
     if (!setUp) want = hold(want, px, pz, cue && !far ? 0.7 : 0.88);
     if (cue) want = hold(want, cue.x, cue.z, far ? 0.86 : 0.66);
-    const x = spring(side, clamp(want * (1 - wide * 0.8), -2.3, 2.3), cue && Math.abs(cue.x - side.v) > (now - cue.z) * half ? 0.18 : 0.29, dt);   // quicker while the ring is off screen
+    const to = clamp(want * (1 - wide * 0.8), -2.3, 2.3), lag = cue && Math.abs(cue.x - side.v) > (now - cue.z) * half ? 0.18 : 0.29, x = spring(side, to, lag, dt);   // quicker while the ring is off screen
     const apart = live && !cue ? clamp((Math.max(Math.abs(bx - px), Math.abs(wind - px)) / 2 + (s ? 0.4 : 0.5)) / half + Math.max(pz, rz) - base.z, 0, 3) * (1 - wide) : far ? clamp((Math.abs(gx - cue.x) / 2 + 0.3) / half + cue.z - base.z, 0, 3) * (1 - wide) : 0; // step back while you and the ball are far apart
-    const d = spring(back, setUp ? 3 * (1 - wide) : Math.max(deep, apart), 0.4, dt), z = base.z + d * lerp(d > 0 ? 1 : 1.7, 0.6, wide);
+    const stand = d => base.z + d * lerp(d > 0 ? 1 : 1.7, 0.6, wide), away = setUp ? 3 * (1 - wide) : Math.max(deep, apart), d = spring(back, away, 0.4, dt), z = stand(d); api.soon = secs => ({ x: ahead(side, to, lag, secs), z: stand(ahead(back, away, 0.4, secs)) });
     // tilts down when play is deep, so feet stay above the thumb, and up for a high lob near the camera
     const rise = live ? clamp((Math.atan2(ball.y - base.y, z - ball.z) / RAD - 9) * 0.5, 0, 7) : 0;
     const pitch = (base.pitch + spring(lift, rise, 0.3, dt) - clamp(d, 0, 1) * 2) * RAD;
@@ -110,6 +113,7 @@ export function createCamera() {
   const api = {
     cam,
     reduced: false,
+    soon: () => cam.position,      // in play: where it will be `secs` seconds from now, as long as it follows the same ball
     goal: null,      // practice: the area to hit, [x from, x to, z from, z to]
     resize(w, h) {
       cam.aspect = w / Math.max(1, h);

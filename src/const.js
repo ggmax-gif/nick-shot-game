@@ -1,7 +1,7 @@
 // Shared facts. Units: metres and seconds.
 // Axes: x right, y up, z towards the camera. Front wall is z = 0, back wall is z = L.
 export const COURT = { W: 6.4, HW: 3.2, L: 9.75, FRONT_OUT: 4.57, SERVICE: 1.78, TIN: 0.48, BACK_OUT: 2.13, SHORT: 5.44, BOX: 1.6, T: { x: 0, z: 5.7 } };
-export const BUILD = 24;                     // goes up with every version put on the link, so a match report says which numbers it was played with
+export const BUILD = 25;                     // goes up with every version put on the link, so a match report says which numbers it was played with
 export const BALL_R = 0.05;                // a real ball is 0.02; this is as small as it can be and still read on a phone
 // Speed kept by the ball: e along the normal, m along the surface. A warm squash ball rebounds to 25-30% of a 2.54 m drop
 // (World Squash ball specification), which is e = 0.50 to 0.55, and less the harder it is hit.
