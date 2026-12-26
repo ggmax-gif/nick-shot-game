@@ -5,25 +5,46 @@
 <title>Nick Shot</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a5a72">
-<link rel="stylesheet" href="src/ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0a5a72;overscroll-behavior:none;touch-action:pan-x pan-y}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none}
 @media (display-mode:standalone){html,body{height:100vh}#game,#ui{position:absolute;height:100vh;bottom:auto}} /* from the home screen iOS counts the page without the status bar, which left a bare strip below the game; 100vh is the whole screen */
-#fail{position:fixed;inset:0;display:none;place-content:center;padding:24px;color:#fff;font:600 17px/1.5 system-ui;text-align:center}
+/* shown at once, until the first picture of the game is there. What stands on it waits a little, so that a quick start does not flash: a mid-range phone with all files in place needs about half a second */
+#load{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;background:#0a5a72}
+#load>*{animation:load-in .2s .6s both}
+#load svg{width:84px;height:120px;overflow:visible}
+#load g{transform-origin:42px 120px;animation:load-hop .5s cubic-bezier(.3,0,.7,1) infinite alternate}
+#load i{width:168px;height:14px;margin-top:22px;box-sizing:border-box;border:3px solid #1a1530;background:#1a1530;transform:skewX(-14deg);overflow:hidden}
+#load i::after{content:'';display:block;width:45%;height:100%;background:#ffd23c;animation:load-run 1s ease-in-out infinite alternate}
+/* only when it takes very long, so that nobody is left with the ball alone if a file never comes */
+#load p{position:absolute;left:24px;right:24px;top:calc(50% + 92px);margin:0;color:#fff;font:600 17px/1.5 system-ui;text-align:center;animation-delay:20s}
+@keyframes load-in{from{opacity:0;visibility:hidden}}
+@keyframes load-run{from{transform:translateX(-30%)}to{transform:translateX(150%)}}
+@keyframes load-hop{from{transform:scale(1.14,.84)}22%{transform:none}to{transform:translateY(-46px)}}
+@media (prefers-reduced-motion:reduce){#load g{animation:none}#load i::after{animation-duration:3s}}
+#fail{position:fixed;inset:0;margin:0;z-index:3;background:#0a5a72;display:none;place-content:center;padding:24px;color:#fff;font:600 17px/1.5 system-ui;text-align:center}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="src/game.js?v=5b4ea2a8">
+<script>
+// When the page has loaded, the game has started or never will: also when it stops at a mistake, which the onerror of its script does not hear, or would run without its style sheet
+{ let bare = false; document.addEventListener('error', ({ target: t }) => { if (/ui\.css/.test(t.href)) bare = true; }, true);
+addEventListener('load', () => setTimeout(() => { const at = id => document.getElementById(id); if (!bare && at('ui').firstChild) return at('load')?.remove(); at('fail').style.display = 'grid';
+  for (const f of document.querySelectorAll('script[src],link[rel=stylesheet]')) fetch(f.src || f.href, { cache: 'reload' }).catch(() => {}); }, bare ? 0 : 1000)); } // the browser may remember for 10 minutes that a file was missing, also when the page is loaded again: ask anew
+</script>
 <link rel="manifest" href="manifest.webmanifest" data-offline>
 <link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
 <meta name="description" content="Anime squash you play with one thumb.">
 <meta name="apple-mobile-web-app-title" content="Nick Shot"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
+<div id="load" role="progressbar" aria-label="Nick Shot"><svg viewBox="0 0 84 120"><g><circle cx="42" cy="82" r="35" fill="#4a4796" stroke="#1a1530" stroke-width="6"/><path d="M20 76a24 24 0 0 1 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="46" cy="91" r="6" fill="#ffd23c"/><circle cx="61" cy="84" r="6" fill="#ffd23c"/></g></svg><i></i><p>This is taking long. Check your connection, or load the page again.</p></div>
+<link rel="stylesheet" href="src/ui.css?v=5b4ea2a8">
+<script>/* Waits for the style sheet above, and with it all below: Safari would start the game without it and show bare buttons */</script>
 <canvas id="game" aria-label="Squash court"></canvas>
 <div id="ui"></div>
-<p id="fail">The game could not start here. It needs WebGL and a recent browser: try the latest Chrome or Safari.</p>
-<script type="module" src="src/main.js" onerror="document.getElementById('fail').style.display='grid'"></script>
+<p id="fail">The game did not load. Check your connection and load the page again. If that does not help, try the latest Chrome or Safari.</p>
+<script type="module" src="src/game.js?v=5b4ea2a8" onerror="document.getElementById('fail').style.display='grid'"></script>
 <script type="module">import { installable } from './src/install.js'; installable();</script>
 </body>
 </html>
