@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a5a72;overscroll-beh
 @media (prefers-reduced-motion:reduce){#load g{animation:none}#load i::after{animation-duration:3s}}
 #fail{position:fixed;inset:0;margin:0;z-index:3;background:#0a5a72;display:none;place-content:center;padding:24px;color:#fff;font:600 17px/1.5 system-ui;text-align:center}
 </style>
-<link rel="modulepreload" href="src/game.js?v=5b4ea2a8">
+<link rel="modulepreload" href="src/game.js?v=16b1b604">
 <script>
 // When the page has loaded, the game has started or never will: also when it stops at a mistake, which the onerror of its script does not hear, or would run without its style sheet
 { let bare = false; document.addEventListener('error', ({ target: t }) => { if (/ui\.css/.test(t.href)) bare = true; }, true);
@@ -39,12 +39,12 @@ addEventListener('load', () => setTimeout(() => { const at = id => document.getE
 </head>
 <body>
 <div id="load" role="progressbar" aria-label="Nick Shot"><svg viewBox="0 0 84 120"><g><circle cx="42" cy="82" r="35" fill="#4a4796" stroke="#1a1530" stroke-width="6"/><path d="M20 76a24 24 0 0 1 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="46" cy="91" r="6" fill="#ffd23c"/><circle cx="61" cy="84" r="6" fill="#ffd23c"/></g></svg><i></i><p>This is taking long. Check your connection, or load the page again.</p></div>
-<link rel="stylesheet" href="src/ui.css?v=5b4ea2a8">
+<link rel="stylesheet" href="src/ui.css?v=16b1b604">
 <script>/* Waits for the style sheet above, and with it all below: Safari would start the game without it and show bare buttons */</script>
 <canvas id="game" aria-label="Squash court"></canvas>
 <div id="ui"></div>
 <p id="fail">The game did not load. Check your connection and load the page again. If that does not help, try the latest Chrome or Safari.</p>
-<script type="module" src="src/game.js?v=5b4ea2a8" onerror="document.getElementById('fail').style.display='grid'"></script>
+<script type="module" src="src/game.js?v=16b1b604" onerror="document.getElementById('fail').style.display='grid'"></script>
 <script type="module">import { installable } from './src/install.js'; installable();</script>
 </body>
 </html>
